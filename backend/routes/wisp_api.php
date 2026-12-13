@@ -1,8 +1,10 @@
 <?php
 
 use App\Modules\TopologyEngine\Http\Controllers\LiveStreamController;
+use App\Modules\TopologyEngine\Http\Controllers\MapController;
 use App\Modules\TopologyEngine\Http\Controllers\SiteController;
 use App\Modules\TopologyEngine\Http\Controllers\TopologyController;
+use App\Modules\VendorIntegrations\Http\Controllers\VendorController;
 use App\Modules\WispCore\Http\Controllers\AuthController;
 use App\Modules\WispCore\Http\Controllers\DashboardController;
 use App\Modules\WispCore\Http\Controllers\HealthController;
@@ -38,6 +40,22 @@ Route::group([], function (): void {
         Route::put('sites/{id}', [SiteController::class, 'update'])->name('sites.update');
         Route::delete('sites/{id}', [SiteController::class, 'destroy'])->name('sites.destroy');
     });
+
+    // Geo & Logical Network Map + Backhaul Links
+    Route::prefix('map')->name('map.')->group(function (): void {
+        Route::get('topology', [MapController::class, 'topology'])->name('topology');
+        Route::post('links', [MapController::class, 'storeLink'])->name('links.store');
+        Route::delete('links/{id}', [MapController::class, 'destroyLink'])->name('links.destroy');
+    });
+
+    // Deep Multi-Vendor Telemetry, Live Diagnostics & Guarded Remediation Actions
+    Route::prefix('devices/{deviceId}')->name('devices.')->group(function (): void {
+        Route::get('vendor/telemetry', [VendorController::class, 'telemetry'])->name('vendor.telemetry');
+        Route::post('diagnose', [VendorController::class, 'diagnose'])->name('diagnose');
+        Route::post('action', [VendorController::class, 'action'])->name('action');
+    });
+
+    Route::get('audit-logs', [VendorController::class, 'auditLogs'])->name('audit.logs');
 
     // Fast Live Polling Snapshot & SSE Stream (5-10s critical devices)
     Route::prefix('live')->name('live.')->group(function (): void {

@@ -156,6 +156,7 @@ class TopologyController extends Controller
             'device_role' => ['sometimes', 'in:core_router,backhaul,switch,sector,cpe,ups,other'],
             'critical_tier' => ['sometimes', 'boolean'],
             'vendor_api_type' => ['sometimes', 'in:none,routeros,uisp,mimosa,cambium'],
+            'vendor_api_config' => ['sometimes', 'array'],
         ]);
 
         if (array_key_exists('parent_device_id', $validated)) {
@@ -167,6 +168,17 @@ class TopologyController extends Controller
             }
         }
 
+        $existing = WispDeviceMeta::query()->where('device_id', $deviceId)->first();
+        if (isset($validated['vendor_api_config']) && $existing && is_array($existing->vendor_api_config)) {
+            $incomingCfg = $validated['vendor_api_config'];
+            foreach (['password', 'api_token'] as $secretKey) {
+                if (array_key_exists($secretKey, $incomingCfg) && ($incomingCfg[$secretKey] === '' || $incomingCfg[$secretKey] === null)) {
+                    $incomingCfg[$secretKey] = $existing->vendor_api_config[$secretKey] ?? null;
+                }
+            }
+            $validated['vendor_api_config'] = $incomingCfg;
+        }
+
         $meta = WispDeviceMeta::query()->updateOrCreate(
             ['device_id' => $deviceId],
             $validated
@@ -174,11 +186,16 @@ class TopologyController extends Controller
 
         $this->liveState->syncFastPollTargets();
 
+        $auditPayload = $validated;
+        if (isset($auditPayload['vendor_api_config'])) {
+            $auditPayload['vendor_api_config'] = ['updated' => true];
+        }
+
         WispAuditLog::record(
             userId: $request->user()?->user_id,
             deviceId: $deviceId,
             action: 'topology.device_meta.updated',
-            payload: $validated,
+            payload: $auditPayload,
             result: 'success',
             request: $request,
         );

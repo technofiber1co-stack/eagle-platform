@@ -123,6 +123,8 @@ export interface WispSite {
   code: string | null;
   site_type: 'core' | 'tower' | 'pop' | 'relay';
   parent_site_id: number | null;
+  lat?: number | null;
+  lng?: number | null;
   device_meta_count?: number;
 }
 
@@ -160,4 +162,69 @@ export interface LiveDeviceSnapshot {
   rtt_ms: number | null;
   loss_pct: number;
   checked_at: string;
+}
+
+export interface VendorTelemetryResponse {
+  vendor_type: string;
+  source: string;
+  radio: Record<string, number | string | boolean | null>;
+  stations: Array<{
+    mac: string | null;
+    name: string;
+    ip: string | null;
+    signal_dbm: number | null;
+    ccq_pct: number | null;
+    tx_rate_mbps: string | number | null;
+    rx_rate_mbps: string | number | null;
+    uptime: string | number | null;
+  }>;
+  pppoe_active_count: number | null;
+  system: Record<string, string | number | null>;
+  collected_at: string;
+}
+
+export interface MapSite {
+  site_id: number | null;
+  name: string;
+  site_type: string;
+  lat: number | null;
+  lng: number | null;
+  up: number;
+  warning: number;
+  down: number;
+}
+
+export interface MapNode {
+  device_id: number;
+  name: string;
+  hostname: string;
+  site_id: number | null;
+  site_name: string;
+  device_role: string;
+  critical_tier: boolean;
+  effective_status: EffectiveStatus;
+  rtt_ms: number | null;
+  lat: number | null;
+  lng: number | null;
+}
+
+export interface MapLink {
+  id: string;
+  db_id: number | null;
+  source_device_id: number;
+  target_device_id: number;
+  source_name: string;
+  target_name: string;
+  link_type: 'backhaul' | 'fiber' | 'sector_cpe' | 'switch_uplink';
+  status: 'up' | 'degraded' | 'down';
+  capacity_mbps: number | null;
+  distance_km: number | null;
+  discovered_via: string;
+}
+
+export interface MapTopologyResponse {
+  sites: MapSite[];
+  nodes: MapNode[];
+  links: MapLink[];
+  generated_at: string;
 }

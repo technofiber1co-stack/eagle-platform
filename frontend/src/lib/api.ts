@@ -3,8 +3,10 @@ import type {
   DashboardSummary,
   DeviceSensorsResponse,
   LiveDeviceSnapshot,
+  MapTopologyResponse,
   TechTreeResponse,
   TopologyTreeResponse,
+  VendorTelemetryResponse,
   WispSite,
 } from './types';
 
@@ -91,6 +93,8 @@ export const wispApi = {
       parent_device_id?: number | null;
       device_role?: string;
       critical_tier?: boolean;
+      vendor_api_type?: string;
+      vendor_api_config?: Record<string, unknown>;
     },
   ) =>
     apiFetch(`/topology/devices/${deviceId}/meta`, {
@@ -102,4 +106,50 @@ export const wispApi = {
     apiFetch<{ devices: Record<string, LiveDeviceSnapshot>; generated_at: string }>(
       '/live/snapshot',
     ),
+  vendorTelemetry: (deviceId: number, refresh = false) =>
+    apiFetch<VendorTelemetryResponse>(
+      `/devices/${deviceId}/vendor/telemetry${refresh ? '?refresh=1' : ''}`,
+    ),
+  runDiagnostic: (
+    deviceId: number,
+    payload: {
+      tool: 'ping' | 'traceroute' | 'pppoe_lookup';
+      target?: string;
+      count?: number;
+      username?: string;
+    },
+  ) =>
+    apiFetch<Record<string, unknown>>(`/devices/${deviceId}/diagnose`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  executeAction: (
+    deviceId: number,
+    payload: {
+      action: 'reboot' | 'bounce_poe' | 'toggle_interface';
+      confirm: boolean;
+      interface?: string;
+      disabled?: boolean;
+    },
+  ) =>
+    apiFetch<Record<string, unknown>>(`/devices/${deviceId}/action`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  mapTopology: () => apiFetch<MapTopologyResponse>('/map/topology'),
+  createMapLink: (payload: {
+    source_device_id: number;
+    target_device_id: number;
+    link_type: 'backhaul' | 'fiber' | 'sector_cpe' | 'switch_uplink';
+    capacity_mbps?: number | null;
+    distance_km?: number | null;
+  }) =>
+    apiFetch('/map/links', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteMapLink: (id: number) =>
+    apiFetch(`/map/links/${id}`, {
+      method: 'DELETE',
+    }),
 };
