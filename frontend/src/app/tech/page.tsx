@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, RefreshCw, Search, Wifi, WifiOff } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
@@ -20,32 +20,39 @@ export default function FieldTechPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | 'online' | 'offline'>('');
+  const [autoRefresh, setAutoRefresh] = useState(true);
   const [loading, setLoading] = useState(true);
 
-  const loadTree = async (currentSearch = search, currentStatus = statusFilter) => {
-    setLoading(true);
-    try {
-      const meRes = user ? { user } : await wispApi.me();
-      if (!user) setUser(meRes.user);
+  const loadTree = useCallback(
+    async (currentSearch = search, currentStatus = statusFilter) => {
+      setLoading(true);
+      try {
+        const meRes = user ? { user } : await wispApi.me();
+        if (!user) setUser(meRes.user);
 
-      const res = await wispApi.techTree({
-        search: currentSearch,
-        status: currentStatus,
-      });
-      setSites(res.sites);
+        const res = await wispApi.techTree({
+          search: currentSearch,
+          status: currentStatus,
+        });
+        setSites(res.sites);
 
-      // Expand sites that have offline devices by default
-      const defaults: Record<string, boolean> = {};
-      for (const s of res.sites) {
-        defaults[s.site_name] = s.offline_count > 0 || res.sites.length <= 3;
+        setExpanded((prev) => {
+          const next = { ...prev };
+          for (const s of res.sites) {
+            if (next[s.site_name] === undefined) {
+              next[s.site_name] = s.offline_count > 0 || res.sites.length <= 3;
+            }
+          }
+          return next;
+        });
+      } catch {
+        router.replace('/login');
+      } finally {
+        setLoading(false);
       }
-      setExpanded(defaults);
-    } catch {
-      router.replace('/login');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [router, search, statusFilter, user],
+  );
 
   useEffect(() => {
     if (!getStoredToken()) {
@@ -55,6 +62,12 @@ export default function FieldTechPage() {
     void loadTree();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!autoRefresh || !user) return;
+    const timer = setInterval(() => void loadTree(search, statusFilter), 15000);
+    return () => clearInterval(timer);
+  }, [autoRefresh, loadTree, search, statusFilter, user]);
 
   if (!user) {
     return (
@@ -71,14 +84,27 @@ export default function FieldTechPage() {
           <h1 className="text-lg font-bold text-white sm:text-xl">{t.techTitle}</h1>
           <p className="mt-0.5 text-xs text-slate-400">{t.techSubtitle}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadTree(search, statusFilter)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-brand-500"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {t.refresh}
-        </button>
+
+        <div className="flex items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={autoRefresh}
+              onChange={(e) => setAutoRefresh(e.target.checked)}
+              className="h-3.5 w-3.5 accent-brand-600"
+            />
+            {t.autoRefresh15s}
+          </label>
+
+          <button
+            type="button"
+            onClick={() => void loadTree(search, statusFilter)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-brand-500"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {t.refresh}
+          </button>
+        </div>
       </div>
 
       {/* Search & Online/Offline Filter Bar */}
@@ -175,7 +201,8 @@ export default function FieldTechPage() {
                       return (
                         <div
                           key={dev.device_id}
-                          className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                          style={{ paddingInlineStart: dev.parent_device_id ? '28px' : '16px' }}
+                          className="flex flex-wrap items-center justify-between gap-2 py-3 pe-4"
                         >
                           <div className="flex items-center gap-2.5">
                             {isOnline ? (

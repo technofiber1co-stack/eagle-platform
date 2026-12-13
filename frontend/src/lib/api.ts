@@ -1,4 +1,12 @@
-import type { AuthUser, DashboardSummary, TechTreeResponse } from './types';
+import type {
+  AuthUser,
+  DashboardSummary,
+  DeviceSensorsResponse,
+  LiveDeviceSnapshot,
+  TechTreeResponse,
+  TopologyTreeResponse,
+  WispSite,
+} from './types';
 
 const TOKEN_KEY = 'wisp_auth_token';
 
@@ -70,4 +78,28 @@ export const wispApi = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return apiFetch<TechTreeResponse>(`/tech/tree${suffix}`);
   },
+  topologyTree: (search?: string) => {
+    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+    return apiFetch<TopologyTreeResponse>(`/topology/tree${qs}`);
+  },
+  deviceSensors: (deviceId: number) =>
+    apiFetch<DeviceSensorsResponse>(`/topology/devices/${deviceId}/sensors`),
+  updateDeviceMeta: (
+    deviceId: number,
+    payload: {
+      site_id?: number | null;
+      parent_device_id?: number | null;
+      device_role?: string;
+      critical_tier?: boolean;
+    },
+  ) =>
+    apiFetch(`/topology/devices/${deviceId}/meta`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  sites: () => apiFetch<{ sites: WispSite[] }>('/topology/sites'),
+  liveSnapshot: () =>
+    apiFetch<{ devices: Record<string, LiveDeviceSnapshot>; generated_at: string }>(
+      '/live/snapshot',
+    ),
 };

@@ -109,6 +109,30 @@ services:
       - NET_ADMIN
       - NET_RAW
 
+  fast-poller:
+    image: wisp-netguard-backend:latest
+    container_name: wisp-fast-poller
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - FAST_POLL_INTERVAL_SECONDS=5
+      - FAST_POLL_PING_COUNT=3
+      - TZ=${TZ:-UTC}
+    command: ["python3", "/opt/librenms/scripts/wisp_fast_poller.py"]
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
   syslogng:
     image: wisp-netguard-backend:latest
     container_name: wisp-syslogng

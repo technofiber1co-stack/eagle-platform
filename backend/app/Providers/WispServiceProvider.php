@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\TopologyEngine\Console\Commands\SyncFastPollTargetsCommand;
 use App\Modules\WispCore\Console\Commands\WispInitCommand;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +25,7 @@ class WispServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 WispInitCommand::class,
+                SyncFastPollTargetsCommand::class,
             ]);
         }
 
