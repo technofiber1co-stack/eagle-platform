@@ -1,0 +1,31 @@
+# ==============================================================================
+# Optional Staging Override for MikroTik CCR2004 (ARM64, 4GB RAM, External SSD)
+# Usage: docker compose -f docker-compose.yml -f docker-compose.ccr2004.yml up -d
+# Note: Production design remains unconstrained in docker-compose.yml.
+# ==============================================================================
+
+services:
+  db:
+    command:
+      - mariadbd
+      - --innodb-file-per-table=1
+      - --lower-case-table-names=0
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=512M
+      - --max-connections=60
+      - --performance-schema=OFF
+
+  redis:
+    command: redis-server --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru
+
+  syslogng:
+    profiles:
+      - full-telemetry
+
+  dispatcher:
+    environment:
+      - DISPATCHER_NODE_ID=ccr2004-staging
+      - POLLER_WORKERS=4
+      - DISCOVERY_WORKERS=2
+      - ALERTING_WORKERS=1

@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Company Brand Theme Tokens (White-Label Customizable) */
+:root {
+  --brand-50: 240 249 255;
+  --brand-100: 224 242 254;
+  --brand-500: 14 165 233;
+  --brand-600: 2 132 199;
+  --brand-700: 3 105 161;
+  --brand-900: 12 74 110;
+}
+
+body {
+  background-color: #0b1120;
+  color: #f1f5f9;
+  font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+}

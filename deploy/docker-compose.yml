@@ -1,0 +1,164 @@
+# ==============================================================================
+# WISP NetGuard - Production Docker Compose (amd64 / arm64)
+# Core: Extended LibreNMS 26.9.1.1 + MariaDB + Redis + RRDcached + Next.js PWA
+# ==============================================================================
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: wisp-db
+    restart: unless-stopped
+    command:
+      - mariadbd
+      - --innodb-file-per-table=1
+      - --lower-case-table-names=0
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-librenms}
+      MYSQL_USER: ${DB_USERNAME:-librenms}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./mariadb/conf.d:/etc/mysql/conf.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: wisp-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory ${REDIS_MAXMEMORY:-256mb} --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  rrdcached:
+    image: librenms/librenms:26.9.1
+    container_name: wisp-rrdcached
+    restart: unless-stopped
+    environment:
+      - SIDECAR_RRDCACHED=1
+      - TZ=${TZ:-UTC}
+    volumes:
+      - rrd_data:/data/rrd
+
+  librenms:
+    build:
+      context: ..
+      dockerfile: deploy/backend/Dockerfile
+    image: wisp-netguard-backend:latest
+    container_name: wisp-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rrdcached:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RRDCACHED_SERVER=rrdcached:42217
+      - LIBRENMS_WEATHERMAP_SCHEDULE=0
+      - TZ=${TZ:-UTC}
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - librenms_data:/data
+      - rrd_data:/data/rrd
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+  dispatcher:
+    image: wisp-netguard-backend:latest
+    container_name: wisp-dispatcher
+    restart: unless-stopped
+    depends_on:
+      - librenms
+    env_file:
+      - .env
+    environment:
+      - SIDECAR_DISPATCHER=1
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RRDCACHED_SERVER=rrdcached:42217
+      - TZ=${TZ:-UTC}
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - librenms_data:/data
+      - rrd_data:/data/rrd
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+  syslogng:
+    image: wisp-netguard-backend:latest
+    container_name: wisp-syslogng
+    restart: unless-stopped
+    depends_on:
+      - librenms
+    env_file:
+      - .env
+    environment:
+      - SIDECAR_SYSLOGNG=1
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - TZ=${TZ:-UTC}
+    ports:
+      - "514:514/udp"
+      - "514:514/tcp"
+    volumes:
+      - librenms_data:/data
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    image: wisp-netguard-frontend:latest
+    container_name: wisp-frontend
+    restart: unless-stopped
+    depends_on:
+      - librenms
+    environment:
+      - NODE_ENV=production
+      - BACKEND_INTERNAL_URL=http://librenms:8000
+      - NEXT_PUBLIC_APP_NAME=${APP_NAME:-WISP NetGuard}
+      - NEXT_PUBLIC_DEFAULT_LOCALE=${DEFAULT_LOCALE:-ar}
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: wisp-nginx
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - librenms
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  db_data:
+  redis_data:
+  rrd_data:
+  librenms_data:
