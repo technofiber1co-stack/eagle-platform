@@ -1,0 +1,47 @@
+name: WISP NetGuard CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  frontend-check:
+    name: Frontend Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci || npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  backend-lint:
+    name: Backend WISP Modules PHP Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - name: Check PHP syntax in custom WISP modules
+        run: |
+          find backend/app/Modules backend/app/Providers/WispServiceProvider.php backend/routes/wisp_api.php backend/bootstrap/providers.php -name "*.php" -print0 | xargs -0 -n1 php -l
+
+  compose-validate:
+    name: Docker Compose Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production compose config
+        run: |
+          cp deploy/.env.example deploy/.env
+          docker compose -f deploy/docker-compose.yml config -q
