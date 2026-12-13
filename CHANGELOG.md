@@ -2,6 +2,13 @@
 
 All notable changes to **WISP NetGuard** will be documented in this file.
 
+## [0.3.0] - 2026-12-13 (Phase 3: Multi-Vendor WISP Integration & Maps)
+### Added
+- `VendorIntegrations` module with `VendorDriverInterface`, `AbstractVendorDriver`, `RouterOsSocketClient` (binary API 8728/8729), and drivers for `MikroTik`, `Ubiquiti (UISP/airMAX)`, `Mimosa`, and `Cambium (cnMaestro/ePMP)`.
+- Bi-directional diagnostics (`ping`, `traceroute`, `pppoe_lookup`) and guarded remediation actions (`reboot`, `bounce_poe`, `toggle_interface`) with mandatory `WispAuditLog`.
+- `wisp_device_links` and `wisp_vendor_snapshots` tables + `/api/wisp/map/topology`, `/api/wisp/map/links`, and `/api/wisp/devices/{id}/vendor/*`.
+- Interactive `/map` page (Logical SVG Topology + Geographic Tower/Backhaul Map) and 4-tab `DeviceSensorDrawer` (Sensors, Radio/Stations, Diagnostics/Actions, Topology/API Config).
+
 ## [0.2.0] - 2026-12-13 (Phase 2: PRTG Tree, Dependencies & Fast Live Poller)
 ### Added
 - `TopologyEngine` module with `DependencyResolverService` (cycle-safe Root-Cause Suppression & Blast Radius) and `TreeBuilderService`.

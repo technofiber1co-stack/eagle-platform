@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Activity, GitFork, LogOut, RadioTower, Wrench } from 'lucide-react';
+import { Activity, GitFork, LogOut, Map, RadioTower, Wrench } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { wispApi } from '@/lib/api';
 import type { AuthUser } from '@/lib/types';
@@ -64,6 +64,17 @@ export function AppShell({ user, children }: AppShellProps) {
                 >
                   <GitFork className="h-4 w-4" />
                   {t.navTree}
+                </Link>
+                <Link
+                  href="/map"
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    pathname === '/map'
+                      ? 'bg-brand-600 text-white'
+                      : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <Map className="h-4 w-4" />
+                  {t.navMap}
                 </Link>
               </>
             )}
