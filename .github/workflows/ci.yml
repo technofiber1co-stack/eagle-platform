@@ -35,6 +35,9 @@ jobs:
       - name: Check PHP syntax in custom WISP modules
         run: |
           find backend/app/Modules backend/app/Providers/WispServiceProvider.php backend/routes/wisp_api.php backend/bootstrap/providers.php -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Check Python syntax in fast poller
+        run: |
+          python3 -m py_compile backend/scripts/wisp_fast_poller.py
 
   compose-validate:
     name: Docker Compose Validation

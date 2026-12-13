@@ -2,6 +2,14 @@
 
 All notable changes to **WISP NetGuard** will be documented in this file.
 
+## [0.2.0] - 2026-12-13 (Phase 2: PRTG Tree, Dependencies & Fast Live Poller)
+### Added
+- `TopologyEngine` module with `DependencyResolverService` (cycle-safe Root-Cause Suppression & Blast Radius) and `TreeBuilderService`.
+- Eloquent models (`WispSite`, `WispDeviceMeta`, `WispAuditLog`) and `LiveStateService` (Redis live cache + target sync).
+- Topology & live APIs (`/api/wisp/topology/tree`, `/devices/{id}/sensors`, `/devices/{id}/meta`, `/sites`, `/live/snapshot`, `/live/stream`).
+- Async Python `wisp_fast_poller.py` worker (5-second fping polling for critical-tier devices + batched `last_reachable_at` preservation) and `fast-poller` container in `docker-compose.yml`.
+- Frontend `/tree` PRTG-style explorer, `DeviceSensorDrawer` (wireless/system sensors, ports traffic, dependency editor), and 15s auto-refresh in `/tech`.
+
 ## [0.1.0] - 2026-12-13 (Phase 1: Foundation)
 ### Added
 - Monorepo initialized with frozen LibreNMS `26.9.1.1` snapshot in `backend/`.

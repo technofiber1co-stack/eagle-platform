@@ -1,5 +1,8 @@
 <?php
 
+use App\Modules\TopologyEngine\Http\Controllers\LiveStreamController;
+use App\Modules\TopologyEngine\Http\Controllers\SiteController;
+use App\Modules\TopologyEngine\Http\Controllers\TopologyController;
 use App\Modules\WispCore\Http\Controllers\AuthController;
 use App\Modules\WispCore\Http\Controllers\DashboardController;
 use App\Modules\WispCore\Http\Controllers\HealthController;
@@ -23,6 +26,24 @@ Route::group([], function (): void {
 
     // NOC & Executive Dashboard Summary
     Route::get('dashboard/summary', [DashboardController::class, 'summary'])->name('dashboard.summary');
+
+    // PRTG-style Hierarchical Topology, Dependencies, Sites & Device Sensors
+    Route::prefix('topology')->name('topology.')->group(function (): void {
+        Route::get('tree', [TopologyController::class, 'tree'])->name('tree');
+        Route::get('devices/{deviceId}/sensors', [TopologyController::class, 'deviceSensors'])->name('devices.sensors');
+        Route::put('devices/{deviceId}/meta', [TopologyController::class, 'updateDeviceMeta'])->name('devices.meta');
+
+        Route::get('sites', [SiteController::class, 'index'])->name('sites.index');
+        Route::post('sites', [SiteController::class, 'store'])->name('sites.store');
+        Route::put('sites/{id}', [SiteController::class, 'update'])->name('sites.update');
+        Route::delete('sites/{id}', [SiteController::class, 'destroy'])->name('sites.destroy');
+    });
+
+    // Fast Live Polling Snapshot & SSE Stream (5-10s critical devices)
+    Route::prefix('live')->name('live.')->group(function (): void {
+        Route::get('snapshot', [LiveStreamController::class, 'snapshot'])->name('snapshot');
+        Route::get('stream', [LiveStreamController::class, 'stream'])->name('stream');
+    });
 
     // Field Technician Minimal View (Device Tree + Online/Offline + Last Seen Before Offline)
     Route::get('tech/tree', [TechTreeController::class, 'index'])->name('tech.tree');

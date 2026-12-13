@@ -1,5 +1,12 @@
 export type WispRole = 'wisp-admin' | 'wisp-noc' | 'wisp-support' | 'wisp-field-tech';
 
+export type EffectiveStatus =
+  | 'up'
+  | 'warning'
+  | 'down_root_cause'
+  | 'unreachable_via_parent'
+  | 'disabled';
+
 export interface AuthUser {
   id: number;
   username: string;
@@ -53,4 +60,104 @@ export interface TechSite {
 export interface TechTreeResponse {
   sites: TechSite[];
   generated_at: string;
+}
+
+export interface TopologyCounters {
+  total: number;
+  up: number;
+  warning: number;
+  down_root_cause: number;
+  unreachable_via_parent: number;
+  disabled: number;
+}
+
+export interface TopologyNode {
+  device_id: number;
+  name: string;
+  hostname: string;
+  os: string | null;
+  hardware: string | null;
+  site_id: number | null;
+  site_name: string;
+  site_type: string;
+  parent_device_id: number | null;
+  device_role: string;
+  critical_tier: boolean;
+  vendor_api_type: string;
+  disabled: boolean;
+  raw_up: boolean;
+  effective_status: EffectiveStatus;
+  root_cause_device_id: number | null;
+  root_cause_device_name: string | null;
+  blast_radius_count: number;
+  uptime_seconds: number | null;
+  rtt_ms: number | null;
+  loss_pct: number | null;
+  live_source: 'fast_5s' | 'standard_60s';
+  last_reachable_at: string | null;
+  sensors_summary: {
+    ports_up: number;
+    ports_down: number;
+    wireless_count: number;
+    alerts_warn: number;
+  };
+  children: TopologyNode[];
+}
+
+export interface TopologySite {
+  site_name: string;
+  counts: TopologyCounters;
+  devices: TopologyNode[];
+}
+
+export interface TopologyTreeResponse {
+  totals: TopologyCounters;
+  root_outages: TopologyNode[];
+  sites: TopologySite[];
+  generated_at: string;
+}
+
+export interface WispSite {
+  id: number;
+  name: string;
+  code: string | null;
+  site_type: 'core' | 'tower' | 'pop' | 'relay';
+  parent_site_id: number | null;
+  device_meta_count?: number;
+}
+
+export interface DeviceSensorsResponse {
+  device: TopologyNode;
+  sensors: Array<{
+    sensor_id: number;
+    class: string;
+    label: string;
+    value: number | null;
+    status: 'ok' | 'warning' | 'critical';
+  }>;
+  wireless_sensors: Array<{
+    sensor_id: number;
+    class: string;
+    label: string;
+    value: number | null;
+    updated_at: string | null;
+  }>;
+  ports: Array<{
+    port_id: number;
+    name: string;
+    alias: string;
+    admin_status: string;
+    oper_status: string;
+    speed_mbps: number | null;
+    rx_mbps: number;
+    tx_mbps: number;
+  }>;
+}
+
+export interface LiveDeviceSnapshot {
+  device_id: number;
+  status: 'online' | 'offline';
+  rtt_ms: number | null;
+  loss_pct: number;
+  checked_at: string;
 }

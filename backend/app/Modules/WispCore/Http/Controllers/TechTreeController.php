@@ -2,6 +2,7 @@
 
 namespace App\Modules\WispCore\Http\Controllers;
 
+use App\Modules\TopologyEngine\Services\LiveStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\DB;
  */
 class TechTreeController extends Controller
 {
+    public function __construct(private readonly LiveStateService $liveState)
+    {
+    }
+
     public function index(Request $request): JsonResponse
     {
         $search = trim((string) $request->query('search', ''));
@@ -39,15 +44,9 @@ class TechTreeController extends Controller
             });
         }
 
-        if ($statusFilter === 'online') {
-            $query->where('d.status', 1);
-        } elseif ($statusFilter === 'offline') {
-            $query->where('d.status', 0);
-        }
-
         $rows = $query
             ->orderBy('site_label')
-            ->orderBy('d.status') // offline first inside each site
+            ->orderBy('d.status')
             ->orderBy('d.hostname')
             ->get([
                 'd.device_id',
@@ -58,15 +57,44 @@ class TechTreeController extends Controller
                 'd.last_ping',
                 'd.last_polled',
                 'm.parent_device_id',
+                'm.critical_tier',
                 'm.last_reachable_at',
                 DB::raw("COALESCE(s.name, l.location, 'General') as site_label"),
                 'o.going_down as open_outage_since',
             ])
             ->unique('device_id');
 
-        // Group strictly into Site -> Devices tree with only status & last_seen_before_offline
+        $criticalIds = $rows
+            ->filter(fn ($r) => (bool) $r->critical_tier)
+            ->pluck('device_id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+
+        $liveMap = $this->liveState->getLiveSnapshots($criticalIds);
+
         $sites = [];
         foreach ($rows as $row) {
+            $deviceId = (int) $row->device_id;
+            $isOnline = (bool) $row->status;
+
+            // Overlay fresh 5s Fast Poller state if available (< 30s)
+            if (isset($liveMap[$deviceId])) {
+                $checkedAt = isset($liveMap[$deviceId]['checked_at'])
+                    ? strtotime((string) $liveMap[$deviceId]['checked_at'])
+                    : false;
+                if ($checkedAt !== false && (time() - $checkedAt) <= 30) {
+                    $isOnline = ($liveMap[$deviceId]['status'] ?? 'offline') === 'online';
+                }
+            }
+
+            if ($statusFilter === 'online' && ! $isOnline) {
+                continue;
+            }
+            if ($statusFilter === 'offline' && $isOnline) {
+                continue;
+            }
+
             $siteName = (string) $row->site_label;
             if (! isset($sites[$siteName])) {
                 $sites[$siteName] = [
@@ -77,7 +105,6 @@ class TechTreeController extends Controller
                 ];
             }
 
-            $isOnline = (bool) $row->status;
             if ($isOnline) {
                 $sites[$siteName]['online_count']++;
             } else {
@@ -93,7 +120,7 @@ class TechTreeController extends Controller
             }
 
             $sites[$siteName]['devices'][] = [
-                'device_id' => (int) $row->device_id,
+                'device_id' => $deviceId,
                 'parent_device_id' => $row->parent_device_id ? (int) $row->parent_device_id : null,
                 'name' => $row->display ?: ($row->sysName ?: $row->hostname),
                 'status' => $isOnline ? 'online' : 'offline',
