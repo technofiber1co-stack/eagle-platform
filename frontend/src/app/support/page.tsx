@@ -35,6 +35,39 @@ export default function SupportPage() {
   const [autoDiag, setAutoDiag] = useState<AutoDiagnoseResponse | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const stageLabel = (st: string): string => {
+    switch (st) {
+      case 'programming':
+        return t.stageProgramming;
+      case 'customer':
+        return t.stageCustomer;
+      case 'installation_manager':
+        return t.stageInstallationManager;
+      case 'field':
+        return t.stageField;
+      case 'review':
+        return t.stageReview;
+      case 'archived':
+        return t.stageArchived;
+      default:
+        return st;
+    }
+  };
+
+  const workStateLabel = (state?: string): string => {
+    switch (state) {
+      case 'received':
+        return t.workReceived;
+      case 'working':
+        return t.workWorking;
+      case 'completed':
+        return t.workCompleted;
+      default:
+        return t.workPending;
+    }
+  };
 
   // Create form state
   const [subject, setSubject] = useState('');
@@ -80,58 +113,83 @@ export default function SupportPage() {
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim()) return;
-    await wispApi.createTicket({
-      subject: subject.trim(),
-      customer_name: customerName.trim() || null,
-      phone: phone.trim() || null,
-      tower: tower.trim() || null,
-      subscriber_username: subUsername.trim() || null,
-    });
-    setSubject('');
-    setCustomerName('');
-    setPhone('');
-    setTower('');
-    setSubUsername('');
-    setShowCreate(false);
-    await loadData();
+    setErrorMsg(null);
+    try {
+      await wispApi.createTicket({
+        subject: subject.trim(),
+        customer_name: customerName.trim() || null,
+        phone: phone.trim() || null,
+        tower: tower.trim() || null,
+        subscriber_username: subUsername.trim() || null,
+      });
+      setSubject('');
+      setCustomerName('');
+      setPhone('');
+      setTower('');
+      setSubUsername('');
+      setShowCreate(false);
+      await loadData();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to create ticket');
+    }
   };
 
   const handleCreateInstall = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName.trim() || !phone.trim()) return;
-    await wispApi.createInstallation({
-      customer_name: customerName.trim(),
-      phone: phone.trim(),
-      location: tower.trim() || null,
-      subscriber_username: subUsername.trim() || null,
-      installation_date: new Date().toISOString().slice(0, 10),
-    });
-    setCustomerName('');
-    setPhone('');
-    setTower('');
-    setSubUsername('');
-    setShowCreate(false);
-    await loadData();
+    setErrorMsg(null);
+    try {
+      await wispApi.createInstallation({
+        customer_name: customerName.trim(),
+        phone: phone.trim(),
+        location: tower.trim() || null,
+        subscriber_username: subUsername.trim() || null,
+        installation_date: new Date().toISOString().slice(0, 10),
+      });
+      setCustomerName('');
+      setPhone('');
+      setTower('');
+      setSubUsername('');
+      setShowCreate(false);
+      await loadData();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to create installation');
+    }
   };
 
   const handleAck = async (itemCode: string, ev: 'received' | 'started' | 'completed') => {
-    await wispApi.ackWork(itemCode, ev);
-    await loadData();
+    setErrorMsg(null);
+    try {
+      await wispApi.ackWork(itemCode, ev);
+      await loadData();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Acknowledge failed');
+    }
   };
 
   const handleStageChange = async (ticketId: number, stage: string) => {
-    const res = await wispApi.updateTicket(ticketId, { stage });
-    setSelectedTicket(res.ticket);
-    await loadData();
+    setErrorMsg(null);
+    try {
+      const res = await wispApi.updateTicket(ticketId, { stage });
+      setSelectedTicket(res.ticket);
+      await loadData();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Stage update failed');
+    }
   };
 
   const handleTicketDiagnose = async (ticket: SupportTicket) => {
     if (!ticket.device_id && !ticket.subscriber_username) return;
-    const res = await wispApi.autoDiagnose({
-      ...(ticket.device_id ? { device_id: ticket.device_id } : {}),
-      ...(ticket.subscriber_username ? { subscriber_username: ticket.subscriber_username } : {}),
-    });
-    setAutoDiag(res);
+    setErrorMsg(null);
+    try {
+      const res = await wispApi.autoDiagnose({
+        ...(ticket.device_id ? { device_id: ticket.device_id } : {}),
+        ...(ticket.subscriber_username ? { subscriber_username: ticket.subscriber_username } : {}),
+      });
+      setAutoDiag(res);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Auto-diagnose failed');
+    }
   };
 
   if (!user) {
@@ -193,6 +251,12 @@ export default function SupportPage() {
         </div>
 
         {/* Manual Creation Form */}
+        {errorMsg && (
+          <div className="rounded border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-rose-200">
+            {errorMsg}
+          </div>
+        )}
+
         {showCreate && (
           <form
             onSubmit={tab === 'tickets' ? handleCreateTicket : handleCreateInstall}
@@ -259,11 +323,11 @@ export default function SupportPage() {
                     key={st}
                     type="button"
                     onClick={() => setStageFilter(st)}
-                    className={`rounded px-2.5 py-1 font-mono ${
+                    className={`rounded px-2.5 py-1 ${
                       stageFilter === st ? 'bg-brand-500 text-white' : 'text-zinc-400'
                     }`}
                   >
-                    {st}
+                    {stageLabel(st)}
                   </button>
                 ))}
               </div>
@@ -294,7 +358,7 @@ export default function SupportPage() {
                       <th className="px-3 py-2 text-start">{t.subjectLabel}</th>
                       <th className="px-3 py-2 text-start">{t.customerNameLabel}</th>
                       <th className="px-3 py-2 text-start">{t.stageLabel}</th>
-                      <th className="px-3 py-2 text-end">Work</th>
+                      <th className="px-3 py-2 text-end">{t.workColLabel}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#242832]">
@@ -318,9 +382,9 @@ export default function SupportPage() {
                         <td className="px-3 py-2 text-zinc-300">
                           {tk.customer_name || tk.subscriber_username || '—'}
                         </td>
-                        <td className="px-3 py-2 font-mono text-zinc-400">{tk.stage}</td>
-                        <td className="px-3 py-2 text-end font-mono text-zinc-400">
-                          {tk.work_item?.state || 'pending'}
+                        <td className="px-3 py-2 text-zinc-400">{stageLabel(tk.stage)}</td>
+                        <td className="px-3 py-2 text-end text-zinc-400">
+                          {workStateLabel(tk.work_item?.state)}
                         </td>
                       </tr>
                     ))}
@@ -337,11 +401,11 @@ export default function SupportPage() {
                     <select
                       value={selectedTicket.stage}
                       onChange={(e) => void handleStageChange(selectedTicket.id, e.target.value)}
-                      className="rounded border border-[#2d323e] bg-[#07080a] px-2 py-1 font-mono text-white"
+                      className="rounded border border-[#2d323e] bg-[#07080a] px-2 py-1 text-white"
                     >
                       {STAGES.map((st) => (
                         <option key={st} value={st}>
-                          {st}
+                          {stageLabel(st)}
                         </option>
                       ))}
                     </select>
@@ -441,7 +505,7 @@ export default function SupportPage() {
                     </td>
                     <td className="px-3 py-2 text-white">{ins.customer_name}</td>
                     <td className="px-3 py-2 font-mono text-zinc-300">{ins.phone}</td>
-                    <td className="px-3 py-2 font-mono text-zinc-400">{ins.stage}</td>
+                    <td className="px-3 py-2 text-zinc-400">{stageLabel(ins.stage)}</td>
                     <td className="px-3 py-2 text-end font-mono text-zinc-400">
                       {ins.installation_date}
                     </td>

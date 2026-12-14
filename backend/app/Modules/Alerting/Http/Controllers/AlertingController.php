@@ -74,6 +74,61 @@ class AlertingController extends Controller
         ]);
     }
 
+    public function updateRule(Request $request, int $id): JsonResponse
+    {
+        if (! $this->canManage($request)) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        $rule = WispAlertRule::query()->findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'max:150'],
+            'severity' => ['sometimes', 'in:warning,critical'],
+            'trigger_type' => ['sometimes', 'in:device_down,high_latency,packet_loss,rf_degraded,capacity_high,flap'],
+            'threshold_value' => ['nullable', 'numeric'],
+            'confirm_delay_sec' => ['sometimes', 'integer', 'min:0', 'max:3600'],
+            'escalate_after_sec' => ['sometimes', 'integer', 'min:60', 'max:86400'],
+            'suppress_on_parent_down' => ['sometimes', 'boolean'],
+            'channels' => ['sometimes', 'array'],
+            'enabled' => ['sometimes', 'boolean'],
+        ]);
+
+        $rule->update($validated);
+
+        return response()->json(['rule' => $rule->fresh()]);
+    }
+
+    public function deleteRule(Request $request, int $id): JsonResponse
+    {
+        if (! $this->canManage($request)) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        WispAlertRule::query()->findOrFail($id)->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    public function ackIncident(Request $request, int $id): JsonResponse
+    {
+        if (! $this->canManage($request)) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        $incident = WispAlertIncident::query()->findOrFail($id);
+        $validated = $request->validate([
+            'state' => ['sometimes', 'in:resolved,suppressed,confirmed'],
+        ]);
+
+        $nextState = $validated['state'] ?? 'resolved';
+        $incident->update([
+            'state' => $nextState,
+            ...($nextState === 'resolved' ? ['resolved_at' => now()] : []),
+        ]);
+
+        return response()->json(['incident' => $incident->fresh()]);
+    }
+
     private function canView(Request $request): bool
     {
         $user = $request->user();

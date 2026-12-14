@@ -8,6 +8,7 @@ use App\Modules\Support\Console\Commands\MigrateSupportFromPostgresCommand;
 use App\Modules\TopologyEngine\Console\Commands\SyncFastPollTargetsCommand;
 use App\Modules\VendorIntegrations\Console\Commands\SyncVendorTelemetryCommand;
 use App\Modules\WispCore\Console\Commands\WispInitCommand;
+use App\Modules\WispCore\Console\Commands\WispSeedDemoCommand;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -30,6 +31,7 @@ class WispServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 WispInitCommand::class,
+                WispSeedDemoCommand::class,
                 SyncFastPollTargetsCommand::class,
                 SyncVendorTelemetryCommand::class,
                 EvaluateAlertsCommand::class,

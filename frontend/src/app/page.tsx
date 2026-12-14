@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Activity, RefreshCw, Terminal } from 'lucide-react';
+import { Activity, GitFork, Plus, RefreshCw, Server, Terminal } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { useI18n } from '@/i18n/I18nProvider';
 import { getStoredToken, wispApi } from '@/lib/api';
@@ -11,6 +12,7 @@ import type {
   AuthUser,
   AutoDiagnoseResponse,
   DashboardSummary,
+  ManagedDevice,
 } from '@/lib/types';
 
 export default function NocDashboardPage() {
@@ -19,12 +21,14 @@ export default function NocDashboardPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsOverviewResponse | null>(null);
+  const [devicesList, setDevicesList] = useState<ManagedDevice[]>([]);
   const [loading, setLoading] = useState(true);
 
   // One-Click Auto-Diagnose Quick Bar
   const [diagDeviceId, setDiagDeviceId] = useState('');
   const [diagSubscriber, setDiagSubscriber] = useState('');
   const [diagResult, setDiagResult] = useState<AutoDiagnoseResponse | null>(null);
+  const [diagError, setDiagError] = useState<string | null>(null);
   const [diagBusy, setDiagBusy] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -39,12 +43,14 @@ export default function NocDashboardPage() {
         setUser(meRes.user);
       }
 
-      const [dash, ana] = await Promise.all([
+      const [dash, ana, devs] = await Promise.all([
         wispApi.dashboardSummary(),
         wispApi.analyticsOverview().catch(() => null),
+        wispApi.managedDevices().catch(() => ({ devices: [] })),
       ]);
       setSummary(dash);
       setAnalytics(ana);
+      setDevicesList(devs.devices);
     } catch {
       router.replace('/login');
     } finally {
@@ -65,12 +71,15 @@ export default function NocDashboardPage() {
     e.preventDefault();
     if (!diagDeviceId && !diagSubscriber) return;
     setDiagBusy(true);
+    setDiagError(null);
     try {
       const res = await wispApi.autoDiagnose({
         ...(diagDeviceId ? { device_id: Number(diagDeviceId) } : {}),
         ...(diagSubscriber ? { subscriber_username: diagSubscriber.trim() } : {}),
       });
       setDiagResult(res);
+    } catch (err) {
+      setDiagError(err instanceof Error ? err.message : 'Diagnose failed');
     } finally {
       setDiagBusy(false);
     }
@@ -124,23 +133,44 @@ export default function NocDashboardPage() {
 
           <div className="flex flex-col justify-between p-3">
             <div className="flex items-center justify-between font-mono text-zinc-400">
-              <span>CH3 // FLAPS &amp; SATURATION</span>
-              <button
-                type="button"
-                onClick={() => void loadData()}
-                className="inline-flex items-center gap-1 rounded border border-[#2d323e] bg-[#1b1e24] px-2 py-0.5 text-zinc-300 hover:border-brand-500"
-              >
-                <RefreshCw className="h-3 w-3" />
-                {t.refresh}
-              </button>
+              <span>CH3 // FLAPS &amp; CONTROL</span>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/devices"
+                  className="inline-flex items-center gap-1 rounded bg-brand-500 px-2 py-0.5 font-sans font-bold text-white hover:bg-brand-600"
+                >
+                  <Plus className="h-3 w-3" />
+                  {t.addDeviceBtn}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void loadData()}
+                  className="inline-flex items-center gap-1 rounded border border-[#2d323e] bg-[#1b1e24] px-2 py-0.5 font-sans text-zinc-300 hover:border-brand-500"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  {t.refresh}
+                </button>
+              </div>
             </div>
-            <div className="mt-2 flex items-center gap-4 font-mono tabular-nums">
-              <span className="text-amber-400">
-                {analytics?.flaps.length ?? 0} {t.flapsTitle.split(' ')[0]}
-              </span>
-              <span className="text-brand-500">
-                {analytics?.capacity_warnings.length ?? 0} &ge;70% Link
-              </span>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
+              <div className="flex items-center gap-3">
+                <span className="text-amber-400">
+                  {analytics?.flaps.length ?? 0} {t.flapsWord}
+                </span>
+                <span className="text-brand-500" dir="ltr">
+                  {analytics?.capacity_warnings.length ?? 0} &ge;70%
+                </span>
+              </div>
+              <div className="flex items-center gap-2 font-sans">
+                <Link href="/devices" className="inline-flex items-center gap-1 text-zinc-300 hover:text-brand-500">
+                  <Server className="h-3 w-3" />
+                  {t.navDevicesControl}
+                </Link>
+                <Link href="/tree" className="inline-flex items-center gap-1 text-zinc-300 hover:text-brand-500">
+                  <GitFork className="h-3 w-3" />
+                  {t.navTree}
+                </Link>
+              </div>
             </div>
           </div>
         </section>
@@ -152,13 +182,18 @@ export default function NocDashboardPage() {
               <Terminal className="h-4 w-4" />
               {t.autoDiagnoseBtn}
             </span>
-            <input
-              type="number"
+            <select
               value={diagDeviceId}
               onChange={(e) => setDiagDeviceId(e.target.value)}
-              placeholder="Device ID"
-              className="w-28 rounded border border-[#2d323e] bg-[#07080a] px-2.5 py-1.5 font-mono text-white outline-none focus:border-brand-500"
-            />
+              className="min-w-[200px] rounded border border-[#2d323e] bg-[#07080a] px-2.5 py-1.5 text-white outline-none focus:border-brand-500"
+            >
+              <option value="">{t.selectDeviceOption}</option>
+              {devicesList.map((dev) => (
+                <option key={dev.device_id} value={dev.device_id}>
+                  {dev.display} ({dev.hostname})
+                </option>
+              ))}
+            </select>
             <input
               type="text"
               value={diagSubscriber}
@@ -174,6 +209,12 @@ export default function NocDashboardPage() {
               {diagBusy ? t.running : t.runDiagnostic}
             </button>
           </form>
+
+          {diagError && (
+            <div className="mt-2 rounded border border-rose-500/40 bg-rose-950/30 p-2 text-rose-200">
+              {diagError}
+            </div>
+          )}
 
           {diagResult && (
             <div className="mt-3 rounded border border-[#242832] bg-[#07080a] p-3 font-mono">
@@ -219,19 +260,28 @@ export default function NocDashboardPage() {
               <table className="w-full border-collapse text-start">
                 <thead className="border-b border-[#242832] bg-[#0e1014] text-zinc-400">
                   <tr>
-                    <th className="px-3 py-2 text-start">Device</th>
-                    <th className="px-3 py-2 text-start">Site</th>
+                    <th className="px-3 py-2 text-start">{t.deviceColLabel}</th>
+                    <th className="px-3 py-2 text-start">{t.siteColLabel}</th>
                     <th className="px-3 py-2 text-end">{t.lastSeen}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#242832]">
                   {summary.active_outages.map((item) => (
-                    <tr key={item.device_id} className="hover:bg-[#1b1e24]/60">
+                    <tr
+                      key={item.device_id}
+                      onClick={() => router.push('/tree')}
+                      className="cursor-pointer hover:bg-[#1b1e24]/60"
+                    >
                       <td className="px-3 py-2 font-mono font-semibold text-rose-300">
                         {item.name}
+                        {item.effective_status === 'unreachable_via_parent' && item.root_cause_device_name && (
+                          <span className="ms-2 font-sans text-[10px] text-zinc-400">
+                            ({t.viaParent} {item.root_cause_device_name})
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-zinc-300">{item.site_name}</td>
-                      <td className="px-3 py-2 text-end font-mono tabular-nums text-zinc-400">
+                      <td className="px-3 py-2 text-end font-mono tabular-nums text-zinc-400" dir="ltr">
                         {item.last_seen_at
                           ? new Date(item.last_seen_at).toLocaleString(locale)
                           : t.unknown}

@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Globe2, Link2, Plus, Radar, RefreshCw } from 'lucide-react';
+import { Globe2, Link2, Plus, Radar, RefreshCw, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { DeviceSensorDrawer } from '@/components/DeviceSensorDrawer';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -437,46 +438,116 @@ export default function SpatialRadarMapPage() {
 
         {/* Geographic GIS View */}
         {viewMode === 'geo' && (
-          <div className="overflow-hidden rounded border border-[#242832] bg-[#07080a] p-3">
-            {!geoProjection ? (
-              <div className="p-8 text-center text-zinc-400">{t.noGeoCoords}</div>
-            ) : (
-              <svg viewBox="0 0 960 520" className="h-[520px] w-full">
-                {mapData?.links.map((link) => {
-                  const sNode = mapData.nodes.find((n) => n.device_id === link.source_device_id);
-                  const dNode = mapData.nodes.find((n) => n.device_id === link.target_device_id);
-                  if (!sNode || !dNode || sNode.site_name === dNode.site_name) return null;
-                  const p1 = geoProjection.siteCoords.get(sNode.site_name);
-                  const p2 = geoProjection.siteCoords.get(dNode.site_name);
-                  if (!p1 || !p2) return null;
-                  return (
-                    <line
-                      key={link.id}
-                      x1={p1.x}
-                      y1={p1.y}
-                      x2={p2.x}
-                      y2={p2.y}
-                      stroke={link.status === 'down' ? '#ef4444' : '#f97316'}
-                      strokeWidth={2}
-                      className={link.status !== 'down' ? 'radar-flow-line' : undefined}
-                    />
-                  );
-                })}
-                {geoProjection.validSites.map((s) => {
-                  const pt = geoProjection.siteCoords.get(s.name);
-                  if (!pt) return null;
-                  const color = s.down > 0 ? '#ef4444' : s.warning > 0 ? '#f59e0b' : '#10b981';
-                  return (
-                    <g key={s.name}>
-                      <circle cx={pt.x} cy={pt.y} r={12} fill="#131519" stroke={color} strokeWidth={2.5} />
-                      <text x={pt.x} y={pt.y + 25} fill="#fff" fontSize="11" fontWeight="700" textAnchor="middle">
-                        {s.name} ({s.up}↑/{s.down}↓)
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            )}
+          <div className="space-y-3">
+            <div className="relative overflow-hidden rounded border border-[#242832] bg-[#07080a] p-3">
+              {!geoProjection ? (
+                <div className="p-8 text-center text-zinc-400">
+                  {t.noGeoCoords}{' '}
+                  <Link href="/devices" className="text-brand-500 underline">
+                    {t.sitesTab}
+                  </Link>
+                </div>
+              ) : (
+                <svg viewBox="0 0 960 520" className="h-[520px] w-full">
+                  <defs>
+                    <pattern id="geoGrid" width="60" height="60" patternUnits="userSpaceOnUse">
+                      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
+                    </pattern>
+                  </defs>
+                  <rect width="960" height="520" fill="url(#geoGrid)" />
+                  <circle cx="480" cy="260" r="220" fill="none" stroke="rgba(249,115,22,0.08)" strokeDasharray="4 6" />
+                  <circle cx="480" cy="260" r="120" fill="none" stroke="rgba(249,115,22,0.08)" strokeDasharray="4 6" />
+
+                  {mapData?.links.map((link) => {
+                    const sNode = mapData.nodes.find((n) => n.device_id === link.source_device_id);
+                    const dNode = mapData.nodes.find((n) => n.device_id === link.target_device_id);
+                    if (!sNode || !dNode || sNode.site_name === dNode.site_name) return null;
+                    const p1 = geoProjection.siteCoords.get(sNode.site_name);
+                    const p2 = geoProjection.siteCoords.get(dNode.site_name);
+                    if (!p1 || !p2) return null;
+                    return (
+                      <g key={link.id}>
+                        <line
+                          x1={p1.x}
+                          y1={p1.y}
+                          x2={p2.x}
+                          y2={p2.y}
+                          stroke={link.status === 'down' ? '#ef4444' : '#f97316'}
+                          strokeWidth={2.2}
+                          className={link.status !== 'down' ? 'radar-flow-line' : undefined}
+                        />
+                        {link.distance_km && (
+                          <text
+                            x={(p1.x + p2.x) / 2}
+                            y={(p1.y + p2.y) / 2 - 6}
+                            fill="#94a3b8"
+                            fontSize="10"
+                            textAnchor="middle"
+                          >
+                            {link.distance_km} km
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+                  {geoProjection.validSites.map((s) => {
+                    const pt = geoProjection.siteCoords.get(s.name);
+                    if (!pt) return null;
+                    const color = s.down > 0 ? '#ef4444' : s.warning > 0 ? '#f59e0b' : '#10b981';
+                    return (
+                      <g key={s.name}>
+                        <circle cx={pt.x} cy={pt.y} r={22} fill={color} opacity={0.12} />
+                        <circle cx={pt.x} cy={pt.y} r={12} fill="#131519" stroke={color} strokeWidth={2.5} />
+                        <circle cx={pt.x} cy={pt.y} r={4} fill={color} />
+                        <text x={pt.x} y={pt.y + 27} fill="#fff" fontSize="11" fontWeight="700" textAnchor="middle">
+                          {s.name} ({s.up}↑ / {s.down}↓)
+                        </text>
+                        <text x={pt.x} y={pt.y + 41} fill="#71717a" fontSize="9" textAnchor="middle">
+                          {Number(s.lat).toFixed(4)}, {Number(s.lng).toFixed(4)}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Links Strip for quick inspection & removal */}
+        {mapData && mapData.links.length > 0 && (
+          <div className="rounded border border-[#242832] bg-[#131519] p-2.5">
+            <div className="flex flex-wrap gap-2">
+              {mapData.links.map((lk) => (
+                <div
+                  key={lk.id}
+                  className="inline-flex items-center gap-2 rounded border border-[#242832] bg-[#0b0c0e] px-2.5 py-1 font-mono text-[11px]"
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      lk.status === 'down' ? 'bg-rose-500' : lk.status === 'degraded' ? 'bg-amber-400' : 'bg-emerald-400'
+                    }`}
+                  />
+                  <span className="text-zinc-200">
+                    {lk.source_name} → {lk.target_name}
+                  </span>
+                  <span className="text-zinc-500">({lk.link_type})</span>
+                  {canManage && lk.db_id && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await wispApi.deleteMapLink(lk.db_id as number);
+                        await loadMap();
+                      }}
+                      className="text-rose-400 hover:text-rose-300"
+                      title={t.deleteDeviceBtn}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

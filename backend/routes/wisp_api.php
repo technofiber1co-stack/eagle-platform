@@ -12,8 +12,10 @@ use App\Modules\TopologyEngine\Http\Controllers\TopologyController;
 use App\Modules\VendorIntegrations\Http\Controllers\VendorController;
 use App\Modules\WispCore\Http\Controllers\AuthController;
 use App\Modules\WispCore\Http\Controllers\DashboardController;
+use App\Modules\WispCore\Http\Controllers\DeviceManagementController;
 use App\Modules\WispCore\Http\Controllers\HealthController;
 use App\Modules\WispCore\Http\Controllers\TechTreeController;
+use App\Modules\WispCore\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,10 +56,25 @@ Route::group([], function (): void {
     });
 
     // Deep Multi-Vendor Telemetry, Live Diagnostics & Guarded Remediation Actions
+    Route::get('devices', [DeviceManagementController::class, 'index'])->name('devices.index');
+    Route::post('devices', [DeviceManagementController::class, 'store'])->name('devices.store');
+    Route::post('devices/test-probe', [DeviceManagementController::class, 'testProbe'])->name('devices.test_probe');
+    Route::put('devices/{deviceId}', [DeviceManagementController::class, 'update'])->name('devices.update');
+    Route::delete('devices/{deviceId}', [DeviceManagementController::class, 'destroy'])->name('devices.destroy');
+    Route::post('devices/{deviceId}/poll-now', [DeviceManagementController::class, 'pollNow'])->name('devices.poll_now');
+
     Route::prefix('devices/{deviceId}')->name('devices.')->group(function (): void {
         Route::get('vendor/telemetry', [VendorController::class, 'telemetry'])->name('vendor.telemetry');
         Route::post('diagnose', [VendorController::class, 'diagnose'])->name('diagnose');
         Route::post('action', [VendorController::class, 'action'])->name('action');
+    });
+
+    // User & Role Management + Audit Logs
+    Route::prefix('users')->name('users.')->group(function (): void {
+        Route::get('/', [UserManagementController::class, 'index'])->name('index');
+        Route::post('/', [UserManagementController::class, 'store'])->name('store');
+        Route::put('{userId}', [UserManagementController::class, 'update'])->name('update');
+        Route::delete('{userId}', [UserManagementController::class, 'destroy'])->name('destroy');
     });
 
     Route::get('audit-logs', [VendorController::class, 'auditLogs'])->name('audit.logs');
@@ -79,7 +96,10 @@ Route::group([], function (): void {
     Route::prefix('alerts')->name('alerts.')->group(function (): void {
         Route::get('rules', [AlertingController::class, 'rules'])->name('rules.index');
         Route::post('rules', [AlertingController::class, 'storeRule'])->name('rules.store');
+        Route::patch('rules/{id}', [AlertingController::class, 'updateRule'])->name('rules.update');
+        Route::delete('rules/{id}', [AlertingController::class, 'deleteRule'])->name('rules.destroy');
         Route::get('incidents', [AlertingController::class, 'incidents'])->name('incidents.index');
+        Route::post('incidents/{id}/ack', [AlertingController::class, 'ackIncident'])->name('incidents.ack');
         Route::post('evaluate', [AlertingController::class, 'evaluate'])->name('evaluate');
     });
 

@@ -2,11 +2,14 @@ import type {
   AlertIncident,
   AlertRule,
   AnalyticsOverviewResponse,
+  AuditLogEntry,
   AuthUser,
   AutoDiagnoseResponse,
   DashboardSummary,
   DeviceSensorsResponse,
   LiveDeviceSnapshot,
+  ManagedDevice,
+  ManagedUser,
   MapTopologyResponse,
   SupportInstallation,
   SupportTicket,
@@ -196,6 +199,74 @@ export const wispApi = {
     }),
   analyticsOverview: () => apiFetch<AnalyticsOverviewResponse>('/analytics/overview'),
   alertRules: () => apiFetch<{ rules: AlertRule[] }>('/alerts/rules'),
+  createAlertRule: (payload: Record<string, unknown>) =>
+    apiFetch<{ rule: AlertRule }>('/alerts/rules', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAlertRule: (id: number, payload: Record<string, unknown>) =>
+    apiFetch<{ rule: AlertRule }>(`/alerts/rules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteAlertRule: (id: number) =>
+    apiFetch(`/alerts/rules/${id}`, { method: 'DELETE' }),
   alertIncidents: () => apiFetch<{ incidents: AlertIncident[] }>('/alerts/incidents'),
+  ackAlertIncident: (id: number, state: 'resolved' | 'suppressed' | 'confirmed' = 'resolved') =>
+    apiFetch<{ incident: AlertIncident }>(`/alerts/incidents/${id}/ack`, {
+      method: 'POST',
+      body: JSON.stringify({ state }),
+    }),
   evaluateAlerts: () => apiFetch('/alerts/evaluate', { method: 'POST' }),
+
+  // Full Device, Site, User & Audit Control Center
+  managedDevices: () => apiFetch<{ devices: ManagedDevice[] }>('/devices'),
+  createDevice: (payload: Record<string, unknown>) =>
+    apiFetch<{ device: unknown; probe: { reachable: boolean; rtt_ms: number | null; loss_pct: number } }>('/devices', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateDevice: (deviceId: number, payload: Record<string, unknown>) =>
+    apiFetch(`/devices/${deviceId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteDevice: (deviceId: number) =>
+    apiFetch(`/devices/${deviceId}`, { method: 'DELETE' }),
+  pollDeviceNow: (deviceId: number) =>
+    apiFetch<{ probe: { reachable: boolean; rtt_ms: number | null; loss_pct: number } }>(
+      `/devices/${deviceId}/poll-now`,
+      { method: 'POST' },
+    ),
+  testDeviceProbe: (host: string) =>
+    apiFetch<{ host: string; reachable: boolean; rtt_ms: number | null; loss_pct: number; open_ports: number[] }>(
+      '/devices/test-probe',
+      { method: 'POST', body: JSON.stringify({ host }) },
+    ),
+  createSite: (payload: Record<string, unknown>) =>
+    apiFetch<{ site: WispSite }>('/topology/sites', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateSite: (id: number, payload: Record<string, unknown>) =>
+    apiFetch<{ site: WispSite }>(`/topology/sites/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteSite: (id: number) =>
+    apiFetch(`/topology/sites/${id}`, { method: 'DELETE' }),
+  users: () => apiFetch<{ users: ManagedUser[]; available_roles: string[] }>('/users'),
+  createUser: (payload: Record<string, unknown>) =>
+    apiFetch<{ user: ManagedUser }>('/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateUser: (userId: number, payload: Record<string, unknown>) =>
+    apiFetch<{ user: ManagedUser }>(`/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteUser: (userId: number) =>
+    apiFetch(`/users/${userId}`, { method: 'DELETE' }),
+  auditLogs: () => apiFetch<{ logs: AuditLogEntry[] }>('/audit-logs'),
 };

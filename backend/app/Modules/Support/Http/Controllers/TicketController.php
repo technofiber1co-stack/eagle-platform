@@ -278,7 +278,32 @@ class TicketController extends Controller
             'detail' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $work = SupportWorkItem::query()->where('item_code', $itemCode)->firstOrFail();
+        $work = SupportWorkItem::query()->where('item_code', $itemCode)->first();
+        if (! $work) {
+            if (str_starts_with($itemCode, 'TF-')) {
+                $ticket = SupportTicket::query()->where('ticket_number', $itemCode)->firstOrFail();
+                $work = SupportWorkItem::create([
+                    'item_code' => $ticket->ticket_number,
+                    'branch_id' => $ticket->branch_id,
+                    'stage' => $ticket->stage ?: 'programming',
+                    'recipient_role' => $this->stageToRole($ticket->stage ?: 'programming'),
+                    'cycle' => 1,
+                    'state' => 'pending',
+                ]);
+            } elseif (str_starts_with($itemCode, 'IN-')) {
+                $install = \App\Modules\Support\Models\SupportInstallation::query()->where('install_number', $itemCode)->firstOrFail();
+                $work = SupportWorkItem::create([
+                    'item_code' => $install->install_number,
+                    'branch_id' => $install->branch_id,
+                    'stage' => $install->stage ?: 'programming',
+                    'recipient_role' => $this->stageToRole($install->stage ?: 'programming'),
+                    'cycle' => 1,
+                    'state' => 'pending',
+                ]);
+            } else {
+                abort(404, 'Work item not found.');
+            }
+        }
         $user = $request->user();
 
         $nextState = match ($validated['event_type']) {

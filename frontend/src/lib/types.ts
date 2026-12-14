@@ -25,7 +25,10 @@ export interface OutageItem {
   site_name: string;
   device_role: string;
   critical_tier: boolean;
-  status: 'offline';
+  status: 'offline' | 'suppressed';
+  effective_status?: EffectiveStatus;
+  root_cause_device_name?: string | null;
+  blast_radius_count?: number;
   last_seen_at: string | null;
 }
 
@@ -33,6 +36,7 @@ export interface DashboardSummary {
   stats: {
     total_devices: number;
     up_devices: number;
+    warning_devices?: number;
     down_devices: number;
     disabled_devices: number;
     critical_down: number;
@@ -334,9 +338,58 @@ export interface AlertRule {
 export interface AlertIncident {
   id: number;
   device_id: number;
-  state: 'pending_confirm' | 'active' | 'escalated' | 'suppressed' | 'resolved';
+  state: 'pending_confirm' | 'active' | 'escalated' | 'suppressed' | 'resolved' | 'confirmed';
   blast_radius_count: number;
   summary: string | null;
   first_detected_at: string;
   confirmed_at: string | null;
+}
+
+export interface ManagedDevice {
+  device_id: number;
+  hostname: string;
+  display: string;
+  ip: string;
+  os: string | null;
+  hardware: string | null;
+  snmpver: 'v1' | 'v2c' | 'v3';
+  port: number;
+  transport: string;
+  snmp_disable: boolean;
+  has_community: boolean;
+  disabled: boolean;
+  site_id: number | null;
+  site_name: string;
+  parent_device_id: number | null;
+  device_role: string;
+  critical_tier: boolean;
+  vendor_api_type: string;
+  has_vendor_credentials: boolean;
+  effective_status: EffectiveStatus;
+  rtt_ms: number | null;
+  loss_pct: number | null;
+  live_source: 'fast_5s' | 'standard_60s';
+  last_reachable_at: string | null;
+}
+
+export interface ManagedUser {
+  user_id: number;
+  username: string;
+  realname: string;
+  email: string;
+  enabled: boolean;
+  roles: string[];
+  primary_role: WispRole | string;
+  created_at?: string;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  user_id: number | null;
+  device_id: number | null;
+  action: string;
+  payload: unknown;
+  result: string;
+  ip_address?: string;
+  created_at: string;
 }

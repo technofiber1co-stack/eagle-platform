@@ -8,6 +8,8 @@ use App\Modules\WispCore\Models\WispDeviceMeta;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use LibreNMS\Data\Source\Icmp\Fping;
+use LibreNMS\Enum\AddressFamily;
 
 abstract class AbstractVendorDriver implements VendorDriverInterface
 {
@@ -16,11 +18,8 @@ abstract class AbstractVendorDriver implements VendorDriverInterface
         if (! empty($config['host'])) {
             return (string) $config['host'];
         }
-        if (is_string($device->ip) && strlen($device->ip) > 0) {
-            $unpacked = @inet_ntop($device->ip);
-            if ($unpacked !== false) {
-                return $unpacked;
-            }
+        if (is_string($device->ip) && filter_var($device->ip, FILTER_VALIDATE_IP)) {
+            return $device->ip;
         }
 
         return (string) $device->hostname;
@@ -89,10 +88,33 @@ abstract class AbstractVendorDriver implements VendorDriverInterface
 
     public function runDiagnostic(Device $device, WispDeviceMeta $meta, string $tool, array $params = []): array
     {
+        if ($tool === 'ping') {
+            $target = trim((string) ($params['target'] ?? ''));
+            if ($target === '') {
+                $target = $this->resolveHost($device, $meta->vendor_api_config ?? []);
+            }
+
+            $fping = app(Fping::class);
+            $res = $fping->ping($target, str_contains($target, ':') ? AddressFamily::IPv6 : AddressFamily::IPv4);
+
+            return [
+                'supported' => true,
+                'source' => 'noc_probe',
+                'tool' => 'ping',
+                'target' => $target,
+                'reachable' => $res->isAlive(),
+                'avg_latency_ms' => $res->avg_latency ?: null,
+                'min_latency_ms' => $res->min_latency ?: null,
+                'max_latency_ms' => $res->max_latency ?: null,
+                'loss_pct' => (float) $res->loss,
+                'note' => 'Executed from NOC probe (configure device API credentials in Config tab to run from inside the device).',
+            ];
+        }
+
         return [
             'supported' => false,
             'tool' => $tool,
-            'message' => "Diagnostic '{$tool}' is not supported by driver {$meta->vendor_api_type}.",
+            'message' => "Tool '{$tool}' requires configured vendor API credentials for {$meta->vendor_api_type}.",
         ];
     }
 

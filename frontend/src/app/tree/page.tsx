@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertOctagon,
   ChevronDown,
   ChevronRight,
   GitBranch,
+  Plus,
   RefreshCw,
   Search,
   Zap,
@@ -175,6 +177,16 @@ export default function PrtgTreePage() {
                 className="w-56 rounded border border-[#2d323e] bg-[#07080a] py-1 pe-2 ps-8 text-white outline-none focus:border-brand-500"
               />
             </div>
+
+            {canManage && (
+              <Link
+                href="/devices"
+                className="inline-flex items-center gap-1 rounded bg-brand-500 px-2.5 py-1 font-bold text-white hover:bg-brand-600"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t.addDeviceBtn}
+              </Link>
+            )}
 
             <button
               type="button"

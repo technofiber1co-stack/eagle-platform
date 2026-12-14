@@ -253,14 +253,40 @@ export function DeviceSensorDrawer({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded border border-[#2d323e] p-1 text-zinc-400 hover:text-white"
-          aria-label={t.close}
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          {canManage && deviceId !== null && (
+            <button
+              type="button"
+              onClick={async () => {
+                setLoading(true);
+                setError(null);
+                try {
+                  await wispApi.pollDeviceNow(deviceId);
+                  const fresh = await wispApi.deviceSensors(deviceId);
+                  setData(fresh);
+                  onSaved();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Poll failed');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              title={t.pollNowBtn}
+              className="inline-flex items-center gap-1 rounded border border-[#2d323e] bg-[#1b1e24] px-2 py-1 text-[11px] text-sky-300 hover:border-sky-400"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t.pollNowBtn}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded border border-[#2d323e] p-1 text-zinc-400 hover:text-white"
+            aria-label={t.close}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* Segmented Tabs */}

@@ -12,6 +12,7 @@ import {
   LogOut,
   Radar,
   Search,
+  Server,
   Wrench,
   X,
 } from 'lucide-react';
@@ -70,6 +71,7 @@ export function AppShell({ user, children }: AppShellProps) {
     ? [{ href: '/tech', label: t.navTechView, icon: Wrench }]
     : [
         { href: '/', label: t.navDashboard, icon: Activity },
+        { href: '/devices', label: t.navDevicesControl, icon: Server },
         { href: '/tree', label: t.navTree, icon: GitFork },
         { href: '/map', label: t.navMap, icon: Radar },
         { href: '/support', label: t.navSupport, icon: Headset },
@@ -187,8 +189,8 @@ export function AppShell({ user, children }: AppShellProps) {
 
       {/* Mobile Bottom Nav (for < md screens) */}
       {!isFieldTech && (
-        <nav className="fixed bottom-0 start-0 end-0 z-30 flex items-center justify-around border-t border-[#242832] bg-[#131519]/95 py-1.5 backdrop-blur md:hidden">
-          {navItems.slice(0, 5).map((item) => {
+        <nav className="fixed bottom-0 start-0 end-0 z-30 flex items-center gap-1 overflow-x-auto border-t border-[#242832] bg-[#131519]/95 px-2 py-1.5 backdrop-blur md:hidden">
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
             return (
