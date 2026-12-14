@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Feature\Wisp;
+namespace LibreNMS\Tests\Feature\Wisp;
 
 use App\Modules\TopologyEngine\Services\DependencyResolverService;
 use App\Modules\TopologyEngine\Services\LiveStateService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
+use LibreNMS\Tests\TestCase;
 
 class WispTopologyAndDependencyTest extends TestCase
 {
