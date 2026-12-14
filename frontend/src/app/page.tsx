@@ -1,37 +1,56 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, CheckCircle2, RefreshCw, Server, WifiOff } from 'lucide-react';
+import { Activity, RefreshCw, Terminal } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { useI18n } from '@/i18n/I18nProvider';
 import { getStoredToken, wispApi } from '@/lib/api';
-import type { AuthUser, DashboardSummary } from '@/lib/types';
+import type {
+  AnalyticsOverviewResponse,
+  AuthUser,
+  AutoDiagnoseResponse,
+  DashboardSummary,
+} from '@/lib/types';
 
 export default function NocDashboardPage() {
   const { t, locale } = useI18n();
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadData = async () => {
+  // One-Click Auto-Diagnose Quick Bar
+  const [diagDeviceId, setDiagDeviceId] = useState('');
+  const [diagSubscriber, setDiagSubscriber] = useState('');
+  const [diagResult, setDiagResult] = useState<AutoDiagnoseResponse | null>(null);
+  const [diagBusy, setDiagBusy] = useState(false);
+
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const meRes = await wispApi.me();
-      if (meRes.user.primary_role === 'wisp-field-tech') {
-        router.replace('/tech');
-        return;
+      const meRes = user ? { user } : await wispApi.me();
+      if (!user) {
+        if (meRes.user.primary_role === 'wisp-field-tech') {
+          router.replace('/tech');
+          return;
+        }
+        setUser(meRes.user);
       }
-      setUser(meRes.user);
-      const dash = await wispApi.dashboardSummary();
+
+      const [dash, ana] = await Promise.all([
+        wispApi.dashboardSummary(),
+        wispApi.analyticsOverview().catch(() => null),
+      ]);
       setSummary(dash);
+      setAnalytics(ana);
     } catch {
       router.replace('/login');
     } finally {
       setLoading(false);
     }
-  };
+  }, [router, user]);
 
   useEffect(() => {
     if (!getStoredToken()) {
@@ -42,9 +61,24 @@ export default function NocDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const handleAutoDiagnose = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!diagDeviceId && !diagSubscriber) return;
+    setDiagBusy(true);
+    try {
+      const res = await wispApi.autoDiagnose({
+        ...(diagDeviceId ? { device_id: Number(diagDeviceId) } : {}),
+        ...(diagSubscriber ? { subscriber_username: diagSubscriber.trim() } : {}),
+      });
+      setDiagResult(res);
+    } finally {
+      setDiagBusy(false);
+    }
+  };
+
   if (!user || loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex min-h-screen items-center justify-center bg-[#0b0c0e] text-xs text-zinc-400">
         {t.loading}
       </div>
     );
@@ -54,126 +88,193 @@ export default function NocDashboardPage() {
 
   return (
     <AppShell user={user}>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-white">{t.navDashboard}</h1>
-          <p className="mt-1 text-xs text-slate-400">{t.phaseNotice}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadData()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-brand-500 hover:text-white"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          {t.refresh}
-        </button>
-      </div>
-
-      {/* PRTG-inspired KPI Cards */}
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <KpiCard
-          label={t.totalDevices}
-          value={stats?.total_devices ?? 0}
-          icon={<Server className="h-5 w-5 text-slate-300" />}
-          tone="neutral"
-        />
-        <KpiCard
-          label={t.onlineDevices}
-          value={stats?.up_devices ?? 0}
-          icon={<CheckCircle2 className="h-5 w-5 text-emerald-400" />}
-          tone="green"
-        />
-        <KpiCard
-          label={t.offlineDevices}
-          value={stats?.down_devices ?? 0}
-          icon={<WifiOff className="h-5 w-5 text-rose-400" />}
-          tone="red"
-        />
-        <KpiCard
-          label={t.criticalDown}
-          value={stats?.critical_down ?? 0}
-          icon={<AlertTriangle className="h-5 w-5 text-amber-400" />}
-          tone="amber"
-        />
-        <KpiCard
-          label={t.networkHealth}
-          value={`${stats?.health_percent ?? 100}%`}
-          icon={<CheckCircle2 className="h-5 w-5 text-brand-500" />}
-          tone="brand"
-        />
-      </div>
-
-      {/* Active Outages Panel */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-        <h2 className="mb-3 text-sm font-semibold text-white">{t.activeOutages}</h2>
-        {!summary?.active_outages.length ? (
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/20 p-4 text-xs text-emerald-300">
-            {t.noActiveOutages}
+      <div className="space-y-3 text-xs">
+        {/* Swiss Hardware 3-Channel Oscilloscope Strip */}
+        <section className="grid grid-cols-1 divide-y divide-[#242832] rounded border border-[#242832] bg-[#131519] sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:divide-x-reverse">
+          <div className="p-3">
+            <div className="flex items-center justify-between font-mono text-zinc-400">
+              <span>CH1 // NETWORK_HEALTH</span>
+              <span className="font-bold text-emerald-400 tabular-nums">
+                {stats?.health_percent ?? 100}%
+              </span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-4 font-mono tabular-nums">
+              <span className="text-lg font-bold text-white">{stats?.up_devices ?? 0}</span>
+              <span className="text-zinc-500">/ {stats?.total_devices ?? 0} {t.onlineDevices}</span>
+            </div>
           </div>
-        ) : (
-          <div className="space-y-2">
-            {summary.active_outages.map((item) => (
-              <div
-                key={item.device_id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-950/20 px-4 py-3"
+
+          <div className="p-3">
+            <div className="flex items-center justify-between font-mono text-zinc-400">
+              <span>CH2 // OUTAGE_PROBE</span>
+              <span className="font-bold text-rose-400 tabular-nums">
+                {stats?.down_devices ?? 0} DOWN · {stats?.critical_down ?? 0} CRIT
+              </span>
+            </div>
+            <svg viewBox="0 0 180 34" className="mt-1.5 h-8 w-full">
+              <line x1="0" y1="17" x2="180" y2="17" stroke="#242832" strokeDasharray="2 2" />
+              <polyline
+                fill="none"
+                stroke={(stats?.down_devices ?? 0) > 0 ? '#f43f5e' : '#10b981'}
+                strokeWidth="1.5"
+                points="0,22 25,20 50,21 75,18 100,22 125,19 150,21 180,20"
+              />
+            </svg>
+          </div>
+
+          <div className="flex flex-col justify-between p-3">
+            <div className="flex items-center justify-between font-mono text-zinc-400">
+              <span>CH3 // FLAPS &amp; SATURATION</span>
+              <button
+                type="button"
+                onClick={() => void loadData()}
+                className="inline-flex items-center gap-1 rounded border border-[#2d323e] bg-[#1b1e24] px-2 py-0.5 text-zinc-300 hover:border-brand-500"
               >
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-                    {item.name}
-                    {item.critical_tier && (
-                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                        CRITICAL
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-400">
-                    {item.site_name} · {item.hostname}
-                  </div>
-                </div>
-                <div className="text-xs text-slate-300">
-                  {t.lastSeen}:{' '}
-                  <span className="font-mono text-rose-200">
-                    {item.last_seen_at
-                      ? new Date(item.last_seen_at).toLocaleString(locale)
-                      : t.unknown}
-                  </span>
-                </div>
-              </div>
-            ))}
+                <RefreshCw className="h-3 w-3" />
+                {t.refresh}
+              </button>
+            </div>
+            <div className="mt-2 flex items-center gap-4 font-mono tabular-nums">
+              <span className="text-amber-400">
+                {analytics?.flaps.length ?? 0} {t.flapsTitle.split(' ')[0]}
+              </span>
+              <span className="text-brand-500">
+                {analytics?.capacity_warnings.length ?? 0} &ge;70% Link
+              </span>
+            </div>
           </div>
-        )}
-      </section>
-    </AppShell>
-  );
-}
+        </section>
 
-function KpiCard({
-  label,
-  value,
-  icon,
-  tone,
-}: {
-  label: string;
-  value: number | string;
-  icon: React.ReactNode;
-  tone: 'neutral' | 'green' | 'red' | 'amber' | 'brand';
-}) {
-  const borderClass = {
-    neutral: 'border-slate-800',
-    green: 'border-emerald-500/30',
-    red: 'border-rose-500/30',
-    amber: 'border-amber-500/30',
-    brand: 'border-brand-500/30',
-  }[tone];
+        {/* One-Click Auto-Diagnose Bar */}
+        <section className="rounded border border-[#242832] bg-[#131519] p-3">
+          <form onSubmit={handleAutoDiagnose} className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 font-mono font-bold text-brand-500">
+              <Terminal className="h-4 w-4" />
+              {t.autoDiagnoseBtn}
+            </span>
+            <input
+              type="number"
+              value={diagDeviceId}
+              onChange={(e) => setDiagDeviceId(e.target.value)}
+              placeholder="Device ID"
+              className="w-28 rounded border border-[#2d323e] bg-[#07080a] px-2.5 py-1.5 font-mono text-white outline-none focus:border-brand-500"
+            />
+            <input
+              type="text"
+              value={diagSubscriber}
+              onChange={(e) => setDiagSubscriber(e.target.value)}
+              placeholder={t.pppoeUsernameLabel}
+              className="min-w-[180px] flex-1 rounded border border-[#2d323e] bg-[#07080a] px-2.5 py-1.5 text-white outline-none focus:border-brand-500"
+            />
+            <button
+              type="submit"
+              disabled={diagBusy}
+              className="rounded bg-brand-500 px-3.5 py-1.5 font-bold text-white hover:bg-brand-600 disabled:opacity-50"
+            >
+              {diagBusy ? t.running : t.runDiagnostic}
+            </button>
+          </form>
 
-  return (
-    <div className={`rounded-2xl border ${borderClass} bg-slate-900/80 p-4`}>
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-slate-400">{label}</span>
-        {icon}
+          {diagResult && (
+            <div className="mt-3 rounded border border-[#242832] bg-[#07080a] p-3 font-mono">
+              <div className="font-sans font-bold text-white">
+                [{diagResult.verdict_code}] {diagResult.verdict_summary}
+              </div>
+              {diagResult.path.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {diagResult.path.map((hop, i) => (
+                    <span key={hop.device_id} className="flex items-center gap-1">
+                      {i > 0 && <span className="text-zinc-600">→</span>}
+                      <span
+                        className={`rounded border px-2 py-0.5 ${
+                          hop.effective_status === 'up'
+                            ? 'border-emerald-500/30 text-emerald-300'
+                            : 'border-rose-500/40 text-rose-300'
+                        }`}
+                      >
+                        {hop.name} ({hop.rtt_ms ?? '—'}ms)
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Split Grid: Active Outages Table + 24h Heatmap */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <section className="overflow-hidden rounded border border-[#242832] bg-[#131519]">
+            <div className="flex items-center justify-between border-b border-[#242832] bg-[#1b1e24]/50 px-3 py-2 font-bold text-white">
+              <span className="flex items-center gap-2">
+                <Activity className="h-3.5 w-3.5 text-rose-400" />
+                {t.activeOutages}
+              </span>
+              <span className="font-mono text-zinc-400">{summary?.active_outages.length ?? 0}</span>
+            </div>
+
+            {!summary?.active_outages.length ? (
+              <div className="p-4 text-emerald-400">{t.noActiveOutages}</div>
+            ) : (
+              <table className="w-full border-collapse text-start">
+                <thead className="border-b border-[#242832] bg-[#0e1014] text-zinc-400">
+                  <tr>
+                    <th className="px-3 py-2 text-start">Device</th>
+                    <th className="px-3 py-2 text-start">Site</th>
+                    <th className="px-3 py-2 text-end">{t.lastSeen}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#242832]">
+                  {summary.active_outages.map((item) => (
+                    <tr key={item.device_id} className="hover:bg-[#1b1e24]/60">
+                      <td className="px-3 py-2 font-mono font-semibold text-rose-300">
+                        {item.name}
+                      </td>
+                      <td className="px-3 py-2 text-zinc-300">{item.site_name}</td>
+                      <td className="px-3 py-2 text-end font-mono tabular-nums text-zinc-400">
+                        {item.last_seen_at
+                          ? new Date(item.last_seen_at).toLocaleString(locale)
+                          : t.unknown}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+
+          <section className="overflow-hidden rounded border border-[#242832] bg-[#131519]">
+            <div className="border-b border-[#242832] bg-[#1b1e24]/50 px-3 py-2 font-bold text-white">
+              {t.heatmapTitle}
+            </div>
+            <div className="space-y-2 p-3">
+              {!analytics?.heatmap_24h.length ? (
+                <div className="text-zinc-500">{t.noDevicesFound}</div>
+              ) : (
+                analytics.heatmap_24h.slice(0, 10).map((row) => (
+                  <div key={row.site_name} className="flex items-center gap-2">
+                    <span className="w-28 truncate text-zinc-300">{row.site_name}</span>
+                    <div className="flex flex-1 gap-[2px]">
+                      {row.hours.map((st, idx) => (
+                        <span
+                          key={idx}
+                          className={`h-4 flex-1 rounded-[1px] ${
+                            st === 'down'
+                              ? 'bg-rose-500'
+                              : st === 'warn'
+                                ? 'bg-amber-400'
+                                : 'bg-emerald-500/40'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        </div>
       </div>
-      <div className="mt-2 text-2xl font-bold text-white">{value}</div>
-    </div>
+    </AppShell>
   );
 }

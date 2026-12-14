@@ -1,4 +1,20 @@
-import type { AuthUser, DashboardSummary, TechTreeResponse } from './types';
+import type {
+  AlertIncident,
+  AlertRule,
+  AnalyticsOverviewResponse,
+  AuthUser,
+  AutoDiagnoseResponse,
+  DashboardSummary,
+  DeviceSensorsResponse,
+  LiveDeviceSnapshot,
+  MapTopologyResponse,
+  SupportInstallation,
+  SupportTicket,
+  TechTreeResponse,
+  TopologyTreeResponse,
+  VendorTelemetryResponse,
+  WispSite,
+} from './types';
 
 const TOKEN_KEY = 'wisp_auth_token';
 
@@ -70,4 +86,116 @@ export const wispApi = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return apiFetch<TechTreeResponse>(`/tech/tree${suffix}`);
   },
+  topologyTree: (search?: string) => {
+    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+    return apiFetch<TopologyTreeResponse>(`/topology/tree${qs}`);
+  },
+  deviceSensors: (deviceId: number) =>
+    apiFetch<DeviceSensorsResponse>(`/topology/devices/${deviceId}/sensors`),
+  updateDeviceMeta: (
+    deviceId: number,
+    payload: {
+      site_id?: number | null;
+      parent_device_id?: number | null;
+      device_role?: string;
+      critical_tier?: boolean;
+      vendor_api_type?: string;
+      vendor_api_config?: Record<string, unknown>;
+    },
+  ) =>
+    apiFetch(`/topology/devices/${deviceId}/meta`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  sites: () => apiFetch<{ sites: WispSite[] }>('/topology/sites'),
+  liveSnapshot: () =>
+    apiFetch<{ devices: Record<string, LiveDeviceSnapshot>; generated_at: string }>(
+      '/live/snapshot',
+    ),
+  vendorTelemetry: (deviceId: number, refresh = false) =>
+    apiFetch<VendorTelemetryResponse>(
+      `/devices/${deviceId}/vendor/telemetry${refresh ? '?refresh=1' : ''}`,
+    ),
+  runDiagnostic: (
+    deviceId: number,
+    payload: {
+      tool: 'ping' | 'traceroute' | 'pppoe_lookup';
+      target?: string;
+      count?: number;
+      username?: string;
+    },
+  ) =>
+    apiFetch<Record<string, unknown>>(`/devices/${deviceId}/diagnose`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  executeAction: (
+    deviceId: number,
+    payload: {
+      action: 'reboot' | 'bounce_poe' | 'toggle_interface';
+      confirm: boolean;
+      interface?: string;
+      disabled?: boolean;
+    },
+  ) =>
+    apiFetch<Record<string, unknown>>(`/devices/${deviceId}/action`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  mapTopology: () => apiFetch<MapTopologyResponse>('/map/topology'),
+  createMapLink: (payload: {
+    source_device_id: number;
+    target_device_id: number;
+    link_type: 'backhaul' | 'fiber' | 'sector_cpe' | 'switch_uplink';
+    capacity_mbps?: number | null;
+    distance_km?: number | null;
+  }) =>
+    apiFetch('/map/links', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteMapLink: (id: number) =>
+    apiFetch(`/map/links/${id}`, {
+      method: 'DELETE',
+    }),
+
+  // Phase 4: Support, RADIUS Auto-Diagnose, Analytics & Alerting
+  tickets: (params?: { stage?: string; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.stage) qs.set('stage', params.stage);
+    if (params?.search) qs.set('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiFetch<{ tickets: SupportTicket[]; stages: string[] }>(`/support/tickets${suffix}`);
+  },
+  createTicket: (payload: Record<string, unknown>) =>
+    apiFetch<{ ticket: SupportTicket }>('/support/tickets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateTicket: (id: number, payload: Record<string, unknown>) =>
+    apiFetch<{ ticket: SupportTicket }>(`/support/tickets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  ackWork: (itemCode: string, eventType: 'received' | 'started' | 'completed') =>
+    apiFetch(`/support/work/${encodeURIComponent(itemCode)}/ack`, {
+      method: 'POST',
+      body: JSON.stringify({ event_type: eventType }),
+    }),
+  installations: () =>
+    apiFetch<{ installations: SupportInstallation[] }>('/support/installations'),
+  createInstallation: (payload: Record<string, unknown>) =>
+    apiFetch<{ installation: SupportInstallation }>('/support/installations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  autoDiagnose: (payload: { device_id?: number; subscriber_username?: string }) =>
+    apiFetch<AutoDiagnoseResponse>('/diagnose/auto', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  analyticsOverview: () => apiFetch<AnalyticsOverviewResponse>('/analytics/overview'),
+  alertRules: () => apiFetch<{ rules: AlertRule[] }>('/alerts/rules'),
+  alertIncidents: () => apiFetch<{ incidents: AlertIncident[] }>('/alerts/incidents'),
+  evaluateAlerts: () => apiFetch('/alerts/evaluate', { method: 'POST' }),
 };
