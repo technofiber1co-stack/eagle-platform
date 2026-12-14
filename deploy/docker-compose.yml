@@ -133,6 +133,26 @@ services:
       - NET_ADMIN
       - NET_RAW
 
+  wisp-scheduler:
+    image: wisp-netguard-backend:latest
+    container_name: wisp-scheduler
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - TZ=${TZ:-UTC}
+    working_dir: /opt/librenms
+    command: ["php", "artisan", "schedule:work"]
+
   syslogng:
     image: wisp-netguard-backend:latest
     container_name: wisp-syslogng

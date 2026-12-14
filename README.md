@@ -1,37 +1,17 @@
-# WISP NetGuard — Monitoring & Support Platform
+# VortexOps — WISP Observability, Spatial Radar & Support Platform
 
-منصة مراقبة وتشخيص ودعم فني مخصصة لشركات الإنترنت اللاسلكي (WISP)، مبنية على نسخة مستقرة من **LibreNMS (26.9.1.1)** مع طبقة Backend موسّعة (`PHP/Laravel + MariaDB + Redis`) وواجهة أمامية حديثة مخصصة بالكامل (`Next.js + TypeScript + Tailwind + PWA`).
+منصة **VortexOps** لمراقبة وتشخيص ودعم شبكات الإنترنت اللاسلكي (WISP)، مبنية على نواة **LibreNMS (26.9.1.1)** موسّعة بوحدات Laravel متكاملة وواجهة أمامية احترافية بتصميم **Swiss Hardware Precision + Spatial Radar HUD** (`Next.js + TypeScript + Tailwind + PWA`) باللغات العربية (`RTL`) والإنجليزية والتركية.
 
 ## هيكل المستودع
 
-- `backend/` — نواة LibreNMS 26.9.1.1 المجمّدة + إضافات WISP:
-  - `app/Providers/WispServiceProvider.php`
-  - `app/Modules/WispCore/` (Migrations، Seeder للأدوار، أوامر Artisan، وAPIs للـ Auth/Dashboard/Field Tech)
-  - `app/Modules/Support/` (جداول نظام الدعم الفني المدمج)
-  - `routes/wisp_api.php`
-- `frontend/` — واجهة الويب والهاتف (`Next.js App Router + PWA`) بدعم اللغات: العربية (`RTL`)، الإنجليزية، والتركية:
-  - `/` — لوحة NOC ومراقبة صحة الشبكة
-  - `/tech` — واجهة فنيي الصيانة المبسطة (شجرة الأجهزة + يعمل/لا يعمل + تاريخ آخر وصول قبل الانطفاء)
-  - `/login` — شاشة الدخول المخصصة
-- `deploy/` — ملفات التشغيل الإنتاجي عبر Docker Compose (`amd64 / arm64`):
-  - `docker-compose.yml` — البنية الإنتاجية الكاملة (`MariaDB`, `Redis`, `RRDcached`, `LibreNMS`, `Dispatcher`, `Syslog-ng`, `Next.js`, `Nginx`)
-  - `docker-compose.ccr2004.yml` — ملف override اختياري للتجربة الأولية على حاوية Linux في `CCR2004`
-
-## التشغيل السريع (على خادم Linux / Docker)
-
-```bash
-cd deploy
-cp .env.example .env
-# عدّل كلمات المرور في .env
-docker compose up -d --build
-
-# تشغيل ترحيل قاعدة البيانات وتهيئة أدوار WISP
-docker compose exec librenms php artisan migrate --force
-docker compose exec librenms php artisan wisp:init
-```
-
-وللتجربة المؤقتة على بيئة موارد محدودة (مثل حاوية Linux على `CCR2004` مع قرص خارجي):
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.ccr2004.yml up -d --build
-```
+- `backend/` — نواة LibreNMS 26.9.1.1 المجمّدة + وحدات VortexOps:
+  - `app/Modules/WispCore/` — الترحيلات الأساسية، الأدوار (`RBAC`)، واجهة الفنيين (`/tech/tree`)، وسجل التدقيق (`WispAuditLog`).
+  - `app/Modules/TopologyEngine/` — شجرة PRTG الهرمية، كتم الأعطال التابعة (`Root-Cause Suppression`)، حساب `Blast Radius`، ومزامنة الفحص الحي `5s`.
+  - `app/Modules/VendorIntegrations/` — تكامل ثنائي الاتجاه مع `MikroTik (REST + Binary API)`، `Ubiquiti (UISP + airMAX)`، `Mimosa`، و`Cambium`.
+  - `app/Modules/Support/` — نظام التذاكر (`TF-*`)، التركيبات (`IN-*`)، الفروع، متابعة العمل، محوّل `RADIUS API`، وأمر الترحيل `support:migrate-from-postgres`.
+  - `app/Modules/Diagnostics/` — محرك `Auto-Diagnose`، كشف التذبذب (`Flap Detection`)، `Correlation Timeline`، `Capacity Planning`، والمصفوفة الحرارية 24س.
+  - `app/Modules/Alerting/` — محرك التنبيهات المتدرج (`Telegram / WhatsApp / Email / WebPush`).
+  - `scripts/wisp_fast_poller.py` — خدمة Python غير متزامنة لفحص الأجهزة الحرجة كل 5 ثوانٍ.
+- `frontend/` — واجهة `VortexOps` (`Next.js App Router + PWA`) تشمل: `/`, `/tree`, `/map`, `/support`, `/analytics`, `/tech`, `/login`.
+- `deploy/` — بنية `Docker Compose` الإنتاجية الكاملة (`amd64 / arm64`) + `wisp-scheduler` + `fast-poller` + ملف `docker-compose.ccr2004.yml` الاختياري للتجربة.
+- `docs/` — دليل التشغيل الإنتاجي، عقد `RADIUS API`، وترحيل البيانات التاريخية في [DEPLOYMENT_AND_MIGRATION.md](docs/DEPLOYMENT_AND_MIGRATION.md).

@@ -2,6 +2,13 @@
 
 All notable changes to **WISP NetGuard** will be documented in this file.
 
+## [1.0.0] - 2026-12-14 (Phase 5: Production Hardening & Release)
+### Added
+- Automated Laravel `Schedule` registration in `WispServiceProvider` (`wisp:sync-fast-poll-targets`, `wisp:evaluate-alerts`, `wisp:snapshot-metrics`, `wisp:poll-vendors`) and `wisp-scheduler` service in `deploy/docker-compose.yml`.
+- One-time idempotent `support:migrate-from-postgres` Artisan command (`--dry-run` supported) for migrating legacy Node.js/PostgreSQL Support records.
+- PHPUnit feature tests (`WispTopologyAndDependencyTest`, `WispSupportAndRadiusTest`).
+- Production deployment runbook & exact RADIUS API contract in `docs/DEPLOYMENT_AND_MIGRATION.md`.
+
 ## [0.4.0] - 2026-12-14 (Phase 4: VortexOps Swiss-Radar UI, Integrated Support, RADIUS & Alerting)
 ### Added
 - **VortexOps** visual identity (`#0B0C0E` Carbon + `#F97316` Signal Orange) combining **Swiss Hardware Precision** (44px command header, `Ctrl+K` palette, dot-grid, 36px high-density Split-Pane matrices, Oscilloscope strip) and **Spatial Radar HUD** (animated concentric radar map + floating HUD).
