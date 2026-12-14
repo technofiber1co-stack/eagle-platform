@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ChevronRight,
   GitBranch,
-  Radio,
   RefreshCw,
   Search,
   Zap,
@@ -99,7 +98,6 @@ export default function PrtgTreePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Poll 5s live snapshot for critical-tier devices using Bearer token
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -134,7 +132,7 @@ export default function PrtgTreePage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex min-h-screen items-center justify-center bg-[#0b0c0e] text-xs text-zinc-400">
         {t.loading}
       </div>
     );
@@ -145,162 +143,175 @@ export default function PrtgTreePage() {
 
   return (
     <AppShell user={user}>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-white">{t.treeTitle}</h1>
-          <p className="mt-0.5 text-xs text-slate-400">{t.treeSubtitle}</p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
-              liveHealthy
-                ? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300'
-                : 'border-amber-500/30 bg-amber-950/30 text-amber-300'
-            }`}
-          >
-            <Zap className="h-3.5 w-3.5" />
-            {liveHealthy ? t.liveConnected : t.liveReconnecting}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => void loadTree(search)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-brand-500"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            {t.refresh}
-          </button>
-        </div>
-      </div>
-
-      {/* Root-Cause Suppression & Blast Radius Banner */}
-      {tree && tree.root_outages.length > 0 && (
-        <div className="mb-5 rounded-2xl border border-rose-500/40 bg-rose-950/25 p-4">
-          <div className="mb-2 flex items-center gap-2 text-xs font-bold text-rose-300">
-            <AlertOctagon className="h-4 w-4" />
-            {t.rootOutagesTitle}
+      <div className="space-y-3 text-xs">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#242832] bg-[#131519] px-3 py-2">
+          <div className="flex items-center gap-3">
+            <span className="font-bold text-white">{t.treeTitle}</span>
+            <span
+              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] ${
+                liveHealthy
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                  : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+              }`}
+            >
+              <Zap className="h-3 w-3" />
+              {liveHealthy ? t.liveConnected : t.liveReconnecting}
+            </span>
           </div>
-          <div className="flex flex-wrap gap-2">
+
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSearch(next);
+                  void loadTree(next);
+                }}
+                placeholder={t.searchDevices}
+                className="w-56 rounded border border-[#2d323e] bg-[#07080a] py-1 pe-2 ps-8 text-white outline-none focus:border-brand-500"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void loadTree(search)}
+              className="inline-flex items-center gap-1 rounded border border-[#2d323e] bg-[#1b1e24] px-2.5 py-1 text-zinc-200 hover:border-brand-500"
+            >
+              <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+              {t.refresh}
+            </button>
+          </div>
+        </div>
+
+        {/* Root-Cause Suppression Banner */}
+        {tree && tree.root_outages.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded border border-rose-500/40 bg-rose-950/20 px-3 py-2">
+            <span className="flex items-center gap-1.5 font-bold text-rose-300">
+              <AlertOctagon className="h-3.5 w-3.5" />
+              {t.rootOutagesTitle}:
+            </span>
             {tree.root_outages.map((ro) => (
               <button
                 key={ro.device_id}
                 type="button"
                 onClick={() => setSelectedDeviceId(ro.device_id)}
-                className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-slate-900/90 px-3 py-2 text-xs text-white transition hover:border-rose-400"
+                className="rounded border border-rose-500/40 bg-[#0b0c0e] px-2 py-0.5 font-mono text-rose-200 hover:border-rose-400"
               >
-                <span className="h-2 w-2 rounded-full bg-rose-500" />
-                <span className="font-semibold">{ro.name}</span>
-                <span className="text-slate-400">({ro.site_name})</span>
-                {ro.blast_radius_count > 0 && (
-                  <span className="rounded-md bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-rose-200">
-                    +{ro.blast_radius_count} {t.affectedDevices}
-                  </span>
-                )}
+                {ro.name} (+{ro.blast_radius_count} {t.affectedDevices})
               </button>
             ))}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Search Bar */}
-      <div className="relative mb-5">
-        <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => {
-            const next = e.target.value;
-            setSearch(next);
-            void loadTree(next);
-          }}
-          placeholder={t.searchDevices}
-          className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pe-4 ps-10 text-sm text-white outline-none transition focus:border-brand-500"
-        />
+        {/* Split-Pane Matrix + Docked Inspector */}
+        <div
+          className={`grid gap-3 ${
+            selectedDeviceId !== null ? 'lg:grid-cols-[1fr_430px]' : 'grid-cols-1'
+          }`}
+        >
+          <div className="space-y-2">
+            {!tree?.sites.length && !loading ? (
+              <div className="rounded border border-[#242832] bg-[#131519] p-6 text-center text-zinc-400">
+                {t.noDevicesFound}
+              </div>
+            ) : (
+              tree?.sites.map((site) => {
+                const isOpen = !!expandedSites[site.site_name];
+                return (
+                  <div
+                    key={site.site_name}
+                    className="overflow-hidden rounded border border-[#242832] bg-[#131519]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedSites((prev) => ({
+                          ...prev,
+                          [site.site_name]: !isOpen,
+                        }))
+                      }
+                      className="flex w-full items-center justify-between bg-[#1b1e24]/50 px-3 py-2 text-start hover:bg-[#1b1e24]"
+                    >
+                      <span className="flex items-center gap-1.5 font-bold text-white">
+                        {isOpen ? (
+                          <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                        )}
+                        {site.site_name}
+                      </span>
+
+                      <span className="flex items-center gap-3 font-mono tabular-nums text-[11px]">
+                        <span className="text-emerald-400">{site.counts.up} UP</span>
+                        {site.counts.warning > 0 && (
+                          <span className="text-amber-400">{site.counts.warning} WARN</span>
+                        )}
+                        {site.counts.down_root_cause > 0 && (
+                          <span className="text-rose-400">
+                            {site.counts.down_root_cause} DOWN
+                          </span>
+                        )}
+                        {site.counts.unreachable_via_parent > 0 && (
+                          <span className="text-zinc-400">
+                            {site.counts.unreachable_via_parent} SUP
+                          </span>
+                        )}
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="divide-y divide-[#242832]/80 border-t border-[#242832]">
+                        {site.devices.map((node) => (
+                          <TreeNodeRow
+                            key={node.device_id}
+                            node={node}
+                            depth={0}
+                            selectedId={selectedDeviceId}
+                            liveMap={liveMap}
+                            onSelect={setSelectedDeviceId}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Docked Split-Pane Inspector on Desktop */}
+          {selectedDeviceId !== null && (
+            <div className="hidden lg:block lg:h-[calc(100vh-140px)] lg:sticky lg:top-0">
+              <DeviceSensorDrawer
+                variant="split"
+                deviceId={selectedDeviceId}
+                allDevices={allDevices}
+                sites={sites}
+                canManage={canManage}
+                onClose={() => setSelectedDeviceId(null)}
+                onSaved={() => void loadTree(search)}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Hierarchical Tower -> Parent -> Child Tree */}
-      {!tree?.sites.length && !loading ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center text-sm text-slate-400">
-          {t.noDevicesFound}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {tree?.sites.map((site) => {
-            const isOpen = !!expandedSites[site.site_name];
-            return (
-              <div
-                key={site.site_name}
-                className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/75"
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedSites((prev) => ({
-                      ...prev,
-                      [site.site_name]: !isOpen,
-                    }))
-                  }
-                  className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-start transition hover:bg-slate-800/60"
-                >
-                  <div className="flex items-center gap-2 font-semibold text-white">
-                    {isOpen ? (
-                      <ChevronDown className="h-4 w-4 text-slate-400" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    )}
-                    <span className="text-sm">{site.site_name}</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-300">
-                      {site.counts.up} {t.statusUp}
-                    </span>
-                    {site.counts.warning > 0 && (
-                      <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300">
-                        {site.counts.warning} {t.statusWarning}
-                      </span>
-                    )}
-                    {site.counts.down_root_cause > 0 && (
-                      <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-rose-300">
-                        {site.counts.down_root_cause} {t.statusRootDown}
-                      </span>
-                    )}
-                    {site.counts.unreachable_via_parent > 0 && (
-                      <span className="rounded-full bg-slate-700/80 px-2.5 py-0.5 text-slate-300">
-                        {site.counts.unreachable_via_parent} {t.statusUnreachableParent}
-                      </span>
-                    )}
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="divide-y divide-slate-800/70 border-t border-slate-800">
-                    {site.devices.map((node) => (
-                      <TreeNodeRow
-                        key={node.device_id}
-                        node={node}
-                        depth={0}
-                        liveMap={liveMap}
-                        onSelect={setSelectedDeviceId}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <DeviceSensorDrawer
-        deviceId={selectedDeviceId}
-        allDevices={allDevices}
-        sites={sites}
-        canManage={canManage}
-        onClose={() => setSelectedDeviceId(null)}
-        onSaved={() => void loadTree(search)}
-      />
+      {/* Mobile Slide-Over Drawer */}
+      <div className="lg:hidden">
+        <DeviceSensorDrawer
+          variant="drawer"
+          deviceId={selectedDeviceId}
+          allDevices={allDevices}
+          sites={sites}
+          canManage={canManage}
+          onClose={() => setSelectedDeviceId(null)}
+          onSaved={() => void loadTree(search)}
+        />
+      </div>
     </AppShell>
   );
 }
@@ -308,18 +319,19 @@ export default function PrtgTreePage() {
 function TreeNodeRow({
   node,
   depth,
+  selectedId,
   liveMap,
   onSelect,
 }: {
   node: TopologyNode;
   depth: number;
+  selectedId: number | null;
   liveMap: Record<number, LiveDeviceSnapshot>;
   onSelect: (deviceId: number) => void;
 }) {
   const { t } = useI18n();
   const live = liveMap[node.device_id];
   const rtt = live?.rtt_ms ?? node.rtt_ms;
-  const loss = live?.loss_pct ?? node.loss_pct;
 
   const status: EffectiveStatus = live
     ? live.status === 'offline'
@@ -331,92 +343,67 @@ function TreeNodeRow({
         : 'up'
     : node.effective_status;
 
-  const pillStyle = {
-    up: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    warning: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-    down_root_cause: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-    unreachable_via_parent: 'bg-slate-800 text-slate-300 border-slate-700',
-    disabled: 'bg-slate-900 text-slate-500 border-slate-800',
+  const ledColor = {
+    up: 'bg-emerald-400',
+    warning: 'bg-amber-400',
+    down_root_cause: 'bg-rose-500',
+    unreachable_via_parent: 'bg-zinc-500',
+    disabled: 'bg-zinc-700',
   }[status];
 
-  const statusLabel = {
-    up: t.statusUp,
-    warning: t.statusWarning,
-    down_root_cause: t.statusRootDown,
-    unreachable_via_parent: t.statusUnreachableParent,
-    disabled: t.statusDisabled,
-  }[status];
+  const isSelected = selectedId === node.device_id;
 
   return (
     <>
       <div
         onClick={() => onSelect(node.device_id)}
-        style={{ paddingInlineStart: `${16 + depth * 22}px` }}
-        className="flex cursor-pointer flex-wrap items-center justify-between gap-3 py-3 pe-4 transition hover:bg-slate-800/40"
+        style={{ paddingInlineStart: `${12 + depth * 20}px` }}
+        className={`flex h-9 cursor-pointer items-center justify-between gap-2 pe-3 transition ${
+          isSelected
+            ? 'border-s-2 border-brand-500 bg-brand-500/10'
+            : 'hover:bg-[#1b1e24]/60'
+        }`}
       >
-        <div className="flex items-center gap-2.5">
-          {depth > 0 && <GitBranch className="h-3.5 w-3.5 text-slate-500" />}
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              status === 'up'
-                ? 'bg-emerald-400'
-                : status === 'warning'
-                  ? 'bg-amber-400'
-                  : status === 'down_root_cause'
-                    ? 'bg-rose-500'
-                    : 'bg-slate-500'
-            }`}
-          />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-white">{node.name}</span>
-              {node.critical_tier && (
-                <span className="rounded bg-brand-600/20 px-1.5 py-0.5 text-[10px] font-bold text-brand-500">
-                  {t.fastLiveBadge}
-                </span>
-              )}
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-                {node.device_role}
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-400">
-              {node.hostname}
-              {node.root_cause_device_name && status === 'unreachable_via_parent' && (
-                <span className="ms-2 text-amber-300">
-                  ({t.viaParent}: {node.root_cause_device_name})
-                </span>
-              )}
-            </div>
-          </div>
+        <div className="flex min-w-0 items-center gap-2">
+          {depth > 0 && <GitBranch className="h-3 w-3 shrink-0 text-zinc-600" />}
+          <span className={`h-2 w-2 shrink-0 rounded-sm ${ledColor}`} />
+          <span className="truncate font-mono font-semibold text-white">{node.name}</span>
+          <span className="hidden truncate font-mono text-[11px] text-zinc-500 sm:inline">
+            {node.hostname}
+          </span>
+          {node.critical_tier && (
+            <span className="rounded border border-brand-500/40 bg-brand-500/15 px-1 font-mono text-[10px] text-brand-500">
+              {t.fastLiveBadge}
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {node.sensors_summary.wireless_count > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300">
-              <Radio className="h-3 w-3 text-brand-500" />
-              {node.sensors_summary.wireless_count}
-            </span>
-          )}
-
-          <span className="rounded-lg bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300">
-            {t.portsLabel}: {node.sensors_summary.ports_up}/
+        <div className="flex shrink-0 items-center gap-3 font-mono tabular-nums text-[11px]">
+          <span className="hidden text-zinc-400 sm:inline">
+            P:{node.sensors_summary.ports_up}/
             {node.sensors_summary.ports_up + node.sensors_summary.ports_down}
           </span>
-
-          {rtt !== null && (
-            <span className="rounded-lg bg-slate-800/80 px-2 py-1 font-mono text-[11px] text-sky-300">
-              {rtt} ms
-            </span>
-          )}
-
-          {loss !== null && loss > 0 && (
-            <span className="rounded-lg bg-amber-950/60 px-2 py-1 font-mono text-[11px] text-amber-300">
-              {loss}% {t.lossPct}
-            </span>
-          )}
-
-          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${pillStyle}`}>
-            {statusLabel}
+          <span className="w-14 text-end text-sky-400">
+            {rtt !== null ? `${rtt}ms` : '—'}
+          </span>
+          <span
+            className={
+              status === 'up'
+                ? 'text-emerald-400'
+                : status === 'warning'
+                  ? 'text-amber-400'
+                  : status === 'down_root_cause'
+                    ? 'text-rose-400 font-bold'
+                    : 'text-zinc-500'
+            }
+          >
+            {status === 'up'
+              ? 'UP'
+              : status === 'warning'
+                ? 'WARN'
+                : status === 'down_root_cause'
+                  ? 'DOWN'
+                  : 'PARENT'}
           </span>
         </div>
       </div>
@@ -426,6 +413,7 @@ function TreeNodeRow({
           key={child.device_id}
           node={child}
           depth={depth + 1}
+          selectedId={selectedId}
           liveMap={liveMap}
           onSelect={onSelect}
         />

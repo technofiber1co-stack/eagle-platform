@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Modules\Alerting\Console\Commands\EvaluateAlertsCommand;
+use App\Modules\Diagnostics\Console\Commands\SnapshotMetricsCommand;
 use App\Modules\TopologyEngine\Console\Commands\SyncFastPollTargetsCommand;
 use App\Modules\VendorIntegrations\Console\Commands\SyncVendorTelemetryCommand;
 use App\Modules\WispCore\Console\Commands\WispInitCommand;
@@ -28,6 +30,8 @@ class WispServiceProvider extends ServiceProvider
                 WispInitCommand::class,
                 SyncFastPollTargetsCommand::class,
                 SyncVendorTelemetryCommand::class,
+                EvaluateAlertsCommand::class,
+                SnapshotMetricsCommand::class,
             ]);
         }
 
