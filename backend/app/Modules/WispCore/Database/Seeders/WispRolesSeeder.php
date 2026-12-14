@@ -13,6 +13,7 @@ class WispRolesSeeder extends Seeder
         'wisp-admin' => [
             'wisp.dashboard.view',
             'wisp.devices.view',
+            'wisp.devices.manage',
             'wisp.devices.diagnose',
             'wisp.devices.action',
             'wisp.tech.tree.view',
@@ -22,6 +23,7 @@ class WispRolesSeeder extends Seeder
         'wisp-noc' => [
             'wisp.dashboard.view',
             'wisp.devices.view',
+            'wisp.devices.manage',
             'wisp.devices.diagnose',
             'wisp.devices.action',
             'wisp.tech.tree.view',

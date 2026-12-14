@@ -36,7 +36,7 @@ class MikrotikRouterOsDriver extends AbstractVendorDriver
     {
         $config = $meta->vendor_api_config ?? [];
         if (empty($config['username'])) {
-            throw new RuntimeException('RouterOS API credentials are not configured for this device.');
+            return parent::runDiagnostic($device, $meta, $tool, $params);
         }
 
         $mode = $config['mode'] ?? 'rest';

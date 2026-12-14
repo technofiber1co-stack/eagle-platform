@@ -93,6 +93,21 @@ class VendorManager
         $driver = $this->findDriver($vendorType);
 
         if (! $driver) {
+            if ($tool === 'ping') {
+                $target = trim((string) ($params['target'] ?? '')) ?: ($device->pollerTarget());
+                $res = app(\LibreNMS\Data\Source\Icmp\Fping::class)->ping($target, $device->ipFamily());
+
+                return [
+                    'supported' => true,
+                    'source' => 'noc_probe',
+                    'tool' => 'ping',
+                    'target' => $target,
+                    'reachable' => $res->isAlive(),
+                    'avg_latency_ms' => $res->avg_latency ?: null,
+                    'loss_pct' => (float) $res->loss,
+                ];
+            }
+
             return [
                 'supported' => false,
                 'tool' => $tool,

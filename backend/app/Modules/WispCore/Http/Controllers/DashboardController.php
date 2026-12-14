@@ -2,14 +2,17 @@
 
 namespace App\Modules\WispCore\Http\Controllers;
 
-use App\Models\Device;
+use App\Modules\TopologyEngine\Services\DependencyResolverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly DependencyResolverService $resolver)
+    {
+    }
+
     public function summary(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -17,73 +20,79 @@ class DashboardController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $totalDevices = Device::query()->where('disabled', 0)->count();
-        $upDevices = Device::query()->where('disabled', 0)->where('status', 1)->count();
-        $downDevices = Device::query()->where('disabled', 0)->where('status', 0)->count();
-        $disabledDevices = Device::query()->where('disabled', 1)->count();
+        $devices = array_values($this->resolver->resolveAll());
 
-        $criticalDown = DB::table('devices as d')
-            ->join('wisp_device_meta as m', 'm.device_id', '=', 'd.device_id')
-            ->where('d.disabled', 0)
-            ->where('d.status', 0)
-            ->where('m.critical_tier', 1)
-            ->count();
+        $totalDevices = 0;
+        $upDevices = 0;
+        $warningDevices = 0;
+        $downDevices = 0;
+        $disabledDevices = 0;
+        $criticalDown = 0;
+        $activeOutages = [];
 
-        $activeOutages = DB::table('devices as d')
-            ->leftJoin('locations as l', 'l.id', '=', 'd.location_id')
-            ->leftJoin('wisp_device_meta as m', 'm.device_id', '=', 'd.device_id')
-            ->leftJoin('device_outages as o', function ($join): void {
-                $join->on('o.device_id', '=', 'd.device_id')
-                    ->whereNull('o.up_again');
-            })
-            ->where('d.disabled', 0)
-            ->where('d.status', 0)
-            ->orderByDesc('m.critical_tier')
-            ->orderByDesc('o.going_down')
-            ->limit(25)
-            ->get([
-                'd.device_id',
-                'd.hostname',
-                'd.sysName',
-                'd.display',
-                'd.os',
-                'd.last_ping',
-                'd.last_polled',
-                'l.location as site_name',
-                'm.device_role',
-                'm.critical_tier',
-                'm.last_reachable_at',
-                'o.going_down',
-            ])
-            ->map(function ($row): array {
-                $lastSeen = $row->last_reachable_at
-                    ?? ($row->going_down ? date('c', (int) $row->going_down) : null)
-                    ?? $row->last_ping
-                    ?? $row->last_polled;
+        foreach ($devices as $dev) {
+            if ($dev['disabled']) {
+                $disabledDevices++;
+                continue;
+            }
 
-                return [
-                    'device_id' => (int) $row->device_id,
-                    'name' => $row->display ?: ($row->sysName ?: $row->hostname),
-                    'hostname' => $row->hostname,
-                    'os' => $row->os,
-                    'site_name' => $row->site_name ?: 'Unassigned',
-                    'device_role' => $row->device_role ?: 'other',
-                    'critical_tier' => (bool) $row->critical_tier,
-                    'status' => 'offline',
-                    'last_seen_at' => $lastSeen,
-                ];
-            });
+            $totalDevices++;
+            $eff = $dev['effective_status'];
+
+            if ($eff === 'up' || $eff === 'warning') {
+                $upDevices++;
+                if ($eff === 'warning') {
+                    $warningDevices++;
+                }
+                continue;
+            }
+
+            $downDevices++;
+            if ($dev['critical_tier']) {
+                $criticalDown++;
+            }
+
+            $activeOutages[] = [
+                'device_id' => $dev['device_id'],
+                'name' => $dev['name'],
+                'hostname' => $dev['hostname'],
+                'os' => $dev['os'],
+                'site_name' => $dev['site_name'],
+                'device_role' => $dev['device_role'],
+                'critical_tier' => $dev['critical_tier'],
+                'status' => $eff === 'unreachable_via_parent' ? 'suppressed' : 'offline',
+                'effective_status' => $eff,
+                'root_cause_device_name' => $dev['root_cause_device_name'],
+                'blast_radius_count' => $dev['blast_radius_count'],
+                'last_seen_at' => $dev['last_reachable_at'],
+            ];
+        }
+
+        // Prioritize root-cause outages, then critical tier
+        usort($activeOutages, function (array $a, array $b): int {
+            $aRoot = ($a['effective_status'] === 'down_root_cause') ? 0 : 1;
+            $bRoot = ($b['effective_status'] === 'down_root_cause') ? 0 : 1;
+            if ($aRoot !== $bRoot) {
+                return $aRoot <=> $bRoot;
+            }
+            if ($a['critical_tier'] !== $b['critical_tier']) {
+                return ($b['critical_tier'] ? 1 : 0) <=> ($a['critical_tier'] ? 1 : 0);
+            }
+
+            return ($b['blast_radius_count'] ?? 0) <=> ($a['blast_radius_count'] ?? 0);
+        });
 
         return response()->json([
             'stats' => [
                 'total_devices' => $totalDevices,
                 'up_devices' => $upDevices,
+                'warning_devices' => $warningDevices,
                 'down_devices' => $downDevices,
                 'disabled_devices' => $disabledDevices,
                 'critical_down' => $criticalDown,
                 'health_percent' => $totalDevices > 0 ? round(($upDevices / $totalDevices) * 100, 1) : 100.0,
             ],
-            'active_outages' => $activeOutages,
+            'active_outages' => array_slice($activeOutages, 0, 25),
             'generated_at' => now()->toIso8601String(),
         ]);
     }
