@@ -8,6 +8,7 @@
 !/.github/
 !/.mention-bot
 !/.env.example
+!/html/.htaccess
 
 # Others #
 ##########
@@ -15,7 +16,7 @@ __pycache__
 *.pyc
 *.swp
 Thumbs.db
-config.php
+/config.php
 html/css/custom/*
 html/images/custom/*
 html/images/custommap/*

@@ -1,5 +1,6 @@
 .git
 frontend
+legacy-support
 docs
 *.md
 .gitignore
