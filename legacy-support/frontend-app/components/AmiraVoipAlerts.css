@@ -1,0 +1,16 @@
+.amira-role-alert-overlay{position:fixed;z-index:2147482000;inset:0;pointer-events:none;display:flex;align-items:flex-start;justify-content:center;padding:clamp(12px,5vh,46px) 12px 12px}
+.amira-role-alert{pointer-events:auto;max-width:460px;width:100%;box-sizing:border-box;padding:20px;border:1px solid #187cff;border-radius:21px;background:#0c1830;color:#f7faff;box-shadow:0 16px 64px #0009,0 0 0 4px #187cff1c;font-family:Cairo,Arial,sans-serif;animation:amiraRoleAlertIn .26s ease both;text-align:right}
+.amira-role-alert-top{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.amira-role-alert-ring{width:48px;height:48px;display:grid;place-items:center;background:#1678eb;border-radius:50%;flex-shrink:0;animation:amiraRoleAlertPulse 1.7s ease-in-out infinite}
+.amira-role-alert-eyebrow{font-size:13px;color:#a9cfff;font-weight:700;flex:1}
+.amira-role-alert-close{border:0;background:#20304d;color:#fff;border-radius:9px;padding:8px;display:grid;place-items:center;cursor:pointer}
+.amira-role-alert h2{font-size:21px;line-height:1.6;margin:0 0 5px;font-weight:800;color:#fff}
+.amira-role-alert p{font-size:15px;line-height:1.85;margin:0 0 12px;color:#d4e0f4;overflow-wrap:anywhere;max-height:140px;overflow-y:auto}
+.amira-role-alert-ticket,.amira-role-alert-remaining{color:#a6d5ff;font-size:13px;margin:8px 0}
+.amira-role-alert-actions{display:flex;gap:10px;margin-top:14px}
+.amira-role-alert-actions button{flex:1;border-radius:10px;padding:11px 10px;font:700 14px Cairo,Arial,sans-serif;cursor:pointer}
+.amira-role-alert-open{border:0;background:#187dff;color:#fff}.amira-role-alert-dismiss{background:transparent;color:#fff;border:1px solid #778aac}
+@keyframes amiraRoleAlertPulse{0%,100%{box-shadow:0 0 0 0 #1689ff48}50%{box-shadow:0 0 0 9px #1689ff08}}
+@keyframes amiraRoleAlertIn{from{transform:translateY(-24px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.amira-role-alert,.amira-role-alert-ring{animation:none}}
+@media(max-width:500px){.amira-role-alert-overlay{padding:12px 8px}.amira-role-alert{padding:16px}.amira-role-alert h2{font-size:18px}}

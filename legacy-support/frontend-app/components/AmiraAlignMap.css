@@ -1,0 +1,158 @@
+/* Scoped original V26 theme: cannot override existing React sidebar or page globally. */
+.amira-align-react{font-family:system-ui,Tahoma,Arial,sans-serif;color:#17253c}
+.amira-align-react, .amira-align-react *{box-sizing:border-box}
+.amira-align-react{margin:0;background:#f2f6fb}
+.amira-align-react .app{height:100dvh;min-height:550px;display:flex;flex-direction:column}
+.amira-align-react .top{display:flex;align-items:center;gap:14px;padding:11px 18px;background:#0b1932;color:#fff;min-height:65px}
+.amira-align-react .top>div{flex:1;display:flex;flex-direction:column;gap:4px}
+.amira-align-react .top strong{font-size:17px}
+.amira-align-react .top span{font-size:11px;color:#b5c6df}
+.amira-align-react .top small{font-size:10px;color:#9bc2fb}
+.amira-align-react .logo{background:#1678f0;border-radius:10px;padding:10px;color:white}
+.amira-align-react .home{font-size:25px;color:#fff;text-decoration:none}
+.amira-align-react .notice{background:#e5f1fb;color:#174f86;padding:7px 15px;font-size:12px}
+.amira-align-react .notice.error{background:#fff0f1;color:#a32238}
+.amira-align-react .layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0;flex:1;direction:ltr}
+.amira-align-react .mapShell{position:relative;overflow:hidden;min-height:250px;background:#0f1724;direction:ltr;touch-action:none;user-select:none}
+.amira-align-react .map{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}
+.amira-align-react .map:active{cursor:grabbing}
+.amira-align-react .tileLayer,.amira-align-react .geoLayer,.amira-align-react .markerLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.amira-align-react .tile{position:absolute;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none;filter:invert(.94) hue-rotate(178deg) saturate(.55) brightness(.71) contrast(1.13)}
+.amira-align-react .geoLayer{overflow:visible}
+.amira-align-react .marker{position:absolute;transform:translate(-50%,-50%);border:0;cursor:pointer;pointer-events:auto;font-size:20px;width:42px;height:42px;border-radius:50%;color:#ffdd61;background:#08284b;border:3px solid #f2f7ff;box-shadow:0 2px 10px #000a}
+.amira-align-react .marker.active{background:#1381f7;outline:3px solid #7cdeff}
+.amira-align-react .mine{position:absolute;transform:translate(-50%,-50%);pointer-events:none;width:24px;height:24px;background:#1783ff;border:5px solid white;border-radius:50%;box-shadow:0 0 0 11px #1982fa33}
+.amira-align-react .phoneArrow{position:absolute;transform:translate(-50%,-50%);pointer-events:none;color:#4cc6ff;font-size:38px;text-shadow:0 1px 4px #000;font-weight:900;z-index:2}
+.amira-align-react .controls{position:absolute;top:16px;left:15px;display:grid;gap:9px}
+.amira-align-react .controls button{width:46px;height:46px;background:#fff;color:#183b64;border:0;border-radius:12px;box-shadow:0 3px 12px #0004;font-size:25px;cursor:pointer}
+.amira-align-react .count{position:absolute;right:14px;top:16px;border-radius:13px;background:#091c34ed;color:#fff;padding:11px 13px;font-size:13px}
+.amira-align-react .mapStatus{position:absolute;left:14px;bottom:25px;padding:6px 9px;background:#112640dd;color:#d7e7ff;border-radius:8px;font-size:11px}
+.amira-align-react .turnBanner{position:absolute;right:13px;top:72px;max-width:calc(100% - 90px);font-weight:800;background:#0e2a4af5;color:white;font-size:16px;padding:14px;border-radius:16px}
+.amira-align-react .turnBanner[hidden]{display:none}
+.amira-align-react .credit{position:absolute;bottom:3px;right:5px;color:#d6deeb;background:#06142599;font-size:9px}
+.amira-align-react .panel{background:white;padding:18px 16px 18px;direction:rtl;overflow-y:auto}
+.amira-align-react .handle{display:none}
+.amira-align-react .panelHead{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.amira-align-react .panelHead small,.amira-align-react .stats small{font-size:11px;color:#7484a1}
+.amira-align-react .panelHead h1{font-size:18px;margin:4px 0 12px}
+.amira-align-react .pill{background:#e9f2ff;color:#2b6cb3;font-size:11px;padding:9px;border-radius:30px;white-space:nowrap}
+.amira-align-react .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.amira-align-react .stats>div{border:1px solid #e5ecf5;border-radius:12px;padding:12px 7px;display:flex;gap:8px;flex-direction:column;background:#f5f8fc}
+.amira-align-react .stats b{font-size:17px;color:#13559f;overflow-wrap:anywhere}
+.amira-align-react .compassRow{display:flex;align-items:center;gap:15px;padding:18px 0;border-bottom:1px solid #edf1f5}
+.amira-align-react .radar{height:94px;width:94px;border-radius:50%;border:3px solid #dce6f2;display:grid;place-items:center;position:relative;flex-shrink:0;background:#f6fbff}
+.amira-align-react .north{position:absolute;top:2px;color:#c13c4c;font-weight:bold;font-size:11px}
+.amira-align-react .needle{font-size:59px;color:#1879ea;display:block;transition:transform .15s;line-height:1}
+.amira-align-react .guideText{display:flex;flex-direction:column;gap:10px}
+.amira-align-react .guideText b{font-size:16px}
+.amira-align-react .guideText span{font-size:12px;color:#687c99}
+.amira-align-react .smallBtn{background:white;color:#1b5d9e;border:1px solid #c8d9ed;border-radius:10px;padding:9px;font-size:12px;cursor:pointer}
+.amira-align-react .height{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:700;padding:15px 0 5px}
+.amira-align-react .height input{width:130px;border:1px solid #cbd8e8;border-radius:10px;padding:11px;font-size:16px}
+.amira-align-react .subnote{font-size:11px;color:#718199}
+.amira-align-react .actions{display:flex;gap:10px;margin:15px 0}
+.amira-align-react .actions button{flex:1;padding:13px 8px;border:1px solid #c5d8ec;background:#fff;color:#1b5a9f;border-radius:12px;font-weight:700;cursor:pointer}
+.amira-align-react .actions .primary{background:#1675e9;color:#fff;border-color:#1675e9}
+.amira-align-react .foot{font-size:11px;line-height:1.9;color:#8190a7;margin-bottom:0}
+@media (max-width:800px){.amira-align-react .app{height:100dvh;min-height:0}
+.amira-align-react .top{min-height:63px}
+.amira-align-react .layout{flex:1;display:flex;flex-direction:column;min-height:0}
+.amira-align-react .mapShell{flex:1;min-height:36dvh}
+.amira-align-react .panel{flex:0 0 auto;max-height:45dvh;min-height:220px;overflow-y:auto;border-radius:24px 24px 0 0;margin-top:-13px;position:relative;z-index:3;padding:12px 16px 25px;box-shadow:0 -6px 20px #0002}
+.amira-align-react .handle{display:block;width:45px;height:4px;border-radius:5px;background:#ccd7e5;margin:0 auto 10px}
+.amira-align-react .panelHead h1{font-size:17px}
+.amira-align-react .compassRow{padding:10px 0}
+.amira-align-react .radar{height:70px;width:70px}
+.amira-align-react .needle{font-size:43px}
+.amira-align-react .stats b{font-size:15px}
+.amira-align-react .notice{font-size:11px}
+.amira-align-react .controls button{width:44px;height:44px}}
+@media (prefers-reduced-motion:reduce){.amira-align-react, .amira-align-react *{transition:none!important}}
+.amira-align-react .followBtn{position:absolute;bottom:64px;left:14px;z-index:2;border:1px solid #60a5fa80;background:#102844f2;color:#fff;padding:10px 12px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 3px 13px #0007}
+.amira-align-react .followBtn[aria-pressed="true"]{background:#155fc1}
+.amira-align-react .terrainMapAlert{position:absolute;bottom:103px;right:12px;max-width:min(73%,340px);z-index:2;padding:10px 12px;border-radius:12px;background:#172c44f5;color:#eaf3ff;font-weight:750;box-shadow:0 3px 14px #0008;font-size:12px;direction:rtl}
+.amira-align-react .terrainMapAlert[hidden]{display:none}
+.amira-align-react .terrainMapAlert.warn{background:#754313f5}
+.amira-align-react .terrainMapAlert.danger{background:#862b30f5}
+.amira-align-react .handleBtn{display:none;border:0;background:transparent;width:100%;align-items:center;justify-content:center;flex-direction:column;gap:4px;cursor:pointer;color:#526883;font-size:12px;padding:0 0 7px}
+.amira-align-react .handleCaption{font-weight:700}
+.amira-align-react .handle{margin:0;display:block}
+.amira-align-react .terrainBox{border:1px solid #cbd9e8;background:#f6f9fe;border-radius:14px;padding:12px;margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.amira-align-react .terrainTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#143e68;font-size:13px}
+.amira-align-react .terrainRefresh{background:white;border:1px solid #cbd9e8;border-radius:9px;padding:8px 10px;color:#195a99;font-size:12px;cursor:pointer}
+.amira-align-react .terrainStatus{font-size:13px;line-height:1.7;font-weight:700;border-radius:9px;padding:8px 10px}
+.amira-align-react .terrainStatus.neutral{background:#e8eef7;color:#38546c}
+.amira-align-react .terrainStatus.pending{background:#e1eefb;color:#205b92}
+.amira-align-react .terrainStatus.warn{background:#fff0cf;color:#7c510b}
+.amira-align-react .terrainStatus.danger{background:#fde3e3;color:#9b2727}
+.amira-align-react .terrainStatus.pass{background:#e0f4e9;color:#14633c}
+.amira-align-react .terrainDetails{font-size:11px;line-height:1.6;color:#687a91}
+@media (max-width:800px){.amira-align-react .handleBtn{display:flex}
+.amira-align-react .panel{max-height:49dvh;transition:max-height .22s;overflow:auto}
+.amira-align-react .panel.is-collapsed{max-height:110px;overflow:hidden}
+.amira-align-react .panel.is-collapsed #panelDetails{display:none}
+.amira-align-react .followBtn{bottom:36px;left:12px}
+.amira-align-react .terrainMapAlert{bottom:82px}}
+@media  (max-width:800px) {.amira-align-react .top{ min-height:52px; padding:7px 12px; gap:9px; }
+.amira-align-react .top strong{ font-size:15px; }
+.amira-align-react .top span{ font-size:10px; }
+.amira-align-react .top small{ font-size:9px; }
+.amira-align-react .logo{ font-size:13px; padding:8px; border-radius:8px; }
+.amira-align-react .home{ font-size:23px; min-width:36px; text-align:center; }
+.amira-align-react .notice{ padding:4px 10px; font-size:10px; line-height:1.4; }
+.amira-align-react .mapShell{ min-height:43dvh; }
+.amira-align-react .controls{ top:9px; left:9px; gap:6px; }
+.amira-align-react .controls button{ width:40px; height:40px; border-radius:10px; font-size:21px; }
+.amira-align-react .count{ top:9px; right:9px; padding:7px 9px; border-radius:10px; font-size:11px; }
+.amira-align-react .turnBanner{ top:54px; right:9px; max-width:calc(100% - 66px); padding:8px 10px; border-radius:10px; font-size:13px; line-height:1.5; }
+.amira-align-react .followBtn{ bottom:34px; left:9px; padding:7px 9px; font-size:11px; border-radius:9px; min-height:36px; }
+.amira-align-react .mapStatus{ left:9px; bottom:7px; padding:4px 7px; font-size:9px; max-width:52%; }
+.amira-align-react .terrainMapAlert{ right:8px; bottom:68px; max-width:58%; padding:6px 8px; font-size:10px; border-radius:9px; }
+.amira-align-react .panel{ max-height:40dvh; min-height:0; padding:6px 12px max(10px,env(safe-area-inset-bottom)); border-radius:18px 18px 0 0; margin-top:-9px; }
+.amira-align-react .panel.is-collapsed{ max-height:65px; min-height:0; }
+.amira-align-react .handleBtn{ padding:0 0 4px; gap:3px; min-height:28px; }
+.amira-align-react .handle{ width:36px; height:4px; }
+.amira-align-react .handleCaption{ font-size:11px; }
+.amira-align-react .panelHead{ gap:5px; }
+.amira-align-react .panelHead h1{ font-size:15px; margin:2px 0 7px; }
+.amira-align-react .panelHead small,.amira-align-react .stats small{ font-size:10px; }
+.amira-align-react .pill{ font-size:10px; padding:5px 7px; }
+.amira-align-react .stats{ gap:5px; }
+.amira-align-react .stats>div{ padding:7px 5px; gap:4px; border-radius:9px; }
+.amira-align-react .stats b{ font-size:13px; }
+.amira-align-react .compassRow{ padding:7px 0; gap:9px; }
+.amira-align-react .radar{ width:54px; height:54px; border-width:2px; }
+.amira-align-react .needle{ font-size:33px; }
+.amira-align-react .north{ font-size:9px; top:0; }
+.amira-align-react .guideText{ gap:4px; min-width:0; }
+.amira-align-react .guideText b{ font-size:13px; }
+.amira-align-react .guideText span{ font-size:10px; }
+.amira-align-react .smallBtn{ min-height:36px; padding:6px 9px; font-size:11px; }
+.amira-align-react .height{ padding:9px 0 3px; gap:6px; font-size:12px; }
+.amira-align-react .height input{ width:105px; font-size:15px; padding:7px 9px; height:40px; }
+.amira-align-react .subnote{ font-size:10px; margin:4px 0; }
+.amira-align-react .actions{ gap:7px; margin:9px 0; }
+.amira-align-react .actions button{ min-height:42px; padding:8px 6px; font-size:12px; border-radius:10px; }
+.amira-align-react .terrainBox{ padding:9px; margin:9px 0; gap:6px; border-radius:11px; }
+.amira-align-react .terrainTitle{ font-size:12px; }
+.amira-align-react .terrainRefresh{ padding:6px 8px; min-height:36px; font-size:11px; }
+.amira-align-react .terrainStatus{ font-size:11px; padding:7px 8px; }
+.amira-align-react .terrainDetails,.amira-align-react .foot{ font-size:10px; line-height:1.6; }}
+@media  (max-width:360px) {.amira-align-react .controls button{ width:38px; height:38px; }
+.amira-align-react .turnBanner{ font-size:12px; }
+.amira-align-react .stats b{ font-size:12px; }
+.amira-align-react .panel{ max-height:38dvh; }}
+/* React layout remains inside the existing main content + sidebar. */
+.amira-align-react { width:100%; min-width:0; isolation:isolate; background:#f2f6fb; font-family:system-ui,Tahoma,Arial,sans-serif; }
+.amira-align-react .app { height: min(920px,calc(100dvh - var(--amira-align-top-offset, 90px))); min-height:480px; }
+.amira-align-react .mapShell { min-width:0; }
+.amira-align-react .markerLayer { pointer-events:none; }
+@media(max-width:800px){ .amira-align-react .app { height:calc(100dvh - var(--amira-align-top-offset, 68px)); min-height:420px; } }
+
+/* Integrated inside current React .page-content, retaining existing header and sidebar */
+.amira-align-react { border-radius: 13px; overflow: hidden; }
+.amira-align-react .app { height: clamp(490px, calc(100dvh - 170px), 880px); min-height: 490px; }
+@media(max-width:800px) {
+  .amira-align-react .app { height: max(540px, calc(100dvh - 170px)); min-height: 0; }
+  .amira-align-react .mapShell { min-height: min(48dvh, 400px); }
+}

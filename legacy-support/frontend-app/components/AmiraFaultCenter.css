@@ -1,0 +1,17 @@
+.amira-fault-center{display:grid;gap:16px;color:var(--ink,#152238);font-family:inherit}
+.amira-fault-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.amira-fault-head h2{display:flex;align-items:center;gap:9px;font-size:1.3rem;font-weight:800;margin:0 0 6px}
+.amira-fault-head p{margin:0;opacity:.72;font-size:.9rem}
+.amira-fault-head button,.amira-fault-tabs button{cursor:pointer;display:inline-flex;align-items:center;gap:7px;background:var(--panel,#fff);border:1px solid #ced8e5;border-radius:10px;padding:9px 16px;color:inherit;font-weight:700}
+.amira-fault-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.amira-fault-stats>div,.amira-fault-item,.amira-fault-empty{background:var(--panel,#fff);border:1px solid #dce4f1;border-radius:13px;padding:17px}
+.amira-fault-stats small{display:block;margin-bottom:7px;opacity:.7}.amira-fault-stats strong{font-size:1.2rem}
+.amira-fault-status{font-size:.82rem;opacity:.75}
+.amira-fault-tabs{display:flex;flex-wrap:wrap;gap:9px}.amira-fault-tabs button.chosen{background:#0c6bdd;color:#fff;border-color:#0c6bdd}
+.amira-fault-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.amira-fault-item-title{display:flex;align-items:center;gap:8px}.amira-fault-item-title>span{margin-inline-start:auto;border-radius:999px;background:#e5ebf5;padding:2px 9px;font-size:.72rem}
+.amira-fault-item p{font-weight:600;margin:12px 0}.amira-fault-item-meta{display:grid;gap:6px;font-size:.78rem;opacity:.75}.amira-fault-item-meta span{display:inline-flex;gap:6px;align-items:center}
+.amira-fault-error{color:#ad2037;font-weight:700}.amira-fault-empty{display:flex;align-items:center;gap:8px}
+.dark-mode .amira-fault-center{color:#eef4ff}.dark-mode .amira-fault-stats>div,.dark-mode .amira-fault-item,.dark-mode .amira-fault-empty,.dark-mode .amira-fault-head button,.dark-mode .amira-fault-tabs button{background:#15243c;color:#eef4ff;border-color:#29405b}
+.dark-mode .amira-fault-tabs button.chosen{background:#0c6bdd}
+@media(max-width:850px){.amira-fault-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.amira-fault-head{align-items:flex-start}}
