@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Modules\Alerting\Console\Commands\EvaluateAlertsCommand;
 use App\Modules\Diagnostics\Console\Commands\SnapshotMetricsCommand;
+use App\Modules\Support\Console\Commands\MigrateSupportFromPostgresCommand;
 use App\Modules\TopologyEngine\Console\Commands\SyncFastPollTargetsCommand;
 use App\Modules\VendorIntegrations\Console\Commands\SyncVendorTelemetryCommand;
 use App\Modules\WispCore\Console\Commands\WispInitCommand;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,7 +23,7 @@ class WispServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap WISP custom modules, migrations, and API routes.
+     * Bootstrap WISP custom modules, migrations, API routes, and scheduled jobs.
      */
     public function boot(): void
     {
@@ -32,7 +34,16 @@ class WispServiceProvider extends ServiceProvider
                 SyncVendorTelemetryCommand::class,
                 EvaluateAlertsCommand::class,
                 SnapshotMetricsCommand::class,
+                MigrateSupportFromPostgresCommand::class,
             ]);
+
+            $this->app->booted(function (): void {
+                $schedule = $this->app->make(Schedule::class);
+                $schedule->command('wisp:sync-fast-poll-targets')->everyMinute()->withoutOverlapping();
+                $schedule->command('wisp:evaluate-alerts')->everyMinute()->withoutOverlapping();
+                $schedule->command('wisp:snapshot-metrics')->everyFiveMinutes()->withoutOverlapping();
+                $schedule->command('wisp:poll-vendors')->everyFiveMinutes()->withoutOverlapping();
+            });
         }
 
         $this->loadMigrationsFrom([
