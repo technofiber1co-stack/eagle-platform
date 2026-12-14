@@ -1,11 +1,11 @@
 {
-  "name": "WISP NetGuard NOC & Support",
-  "short_name": "NetGuard",
-  "description": "نظام المراقبة والدعم الفني لشبكات WISP",
+  "name": "VortexOps — WISP NOC & Support",
+  "short_name": "VortexOps",
+  "description": "منصة العمليات والمراقبة والدعم الفني لشبكات WISP",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#0284c7",
+  "background_color": "#0b0c0e",
+  "theme_color": "#f97316",
   "orientation": "portrait-primary",
   "dir": "rtl",
   "lang": "ar"

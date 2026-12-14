@@ -1,5 +1,10 @@
 <?php
 
+use App\Modules\Alerting\Http\Controllers\AlertingController;
+use App\Modules\Diagnostics\Http\Controllers\DiagnosticsController;
+use App\Modules\Support\Http\Controllers\BranchController;
+use App\Modules\Support\Http\Controllers\InstallationController;
+use App\Modules\Support\Http\Controllers\TicketController;
 use App\Modules\TopologyEngine\Http\Controllers\LiveStreamController;
 use App\Modules\TopologyEngine\Http\Controllers\MapController;
 use App\Modules\TopologyEngine\Http\Controllers\SiteController;
@@ -13,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| WISP NetGuard API Routes (/api/wisp/*)
+| WISP NetGuard / VortexOps API Routes (/api/wisp/*)
 |--------------------------------------------------------------------------
 */
 
@@ -41,7 +46,7 @@ Route::group([], function (): void {
         Route::delete('sites/{id}', [SiteController::class, 'destroy'])->name('sites.destroy');
     });
 
-    // Geo & Logical Network Map + Backhaul Links
+    // Geo & Spatial Radar Network Map + Backhaul Links
     Route::prefix('map')->name('map.')->group(function (): void {
         Route::get('topology', [MapController::class, 'topology'])->name('topology');
         Route::post('links', [MapController::class, 'storeLink'])->name('links.store');
@@ -61,6 +66,41 @@ Route::group([], function (): void {
     Route::prefix('live')->name('live.')->group(function (): void {
         Route::get('snapshot', [LiveStreamController::class, 'snapshot'])->name('snapshot');
         Route::get('stream', [LiveStreamController::class, 'stream'])->name('stream');
+    });
+
+    // Analytical Troubleshooting Engine & One-Click Auto-Diagnose (+ RADIUS sessions)
+    Route::post('diagnose/auto', [DiagnosticsController::class, 'autoDiagnose'])->name('diagnose.auto');
+    Route::prefix('analytics')->name('analytics.')->group(function (): void {
+        Route::get('overview', [DiagnosticsController::class, 'overview'])->name('overview');
+        Route::get('correlation/{deviceId}', [DiagnosticsController::class, 'correlation'])->name('correlation');
+    });
+
+    // Graduated Alerting Engine (Telegram / WhatsApp / Email / WebPush)
+    Route::prefix('alerts')->name('alerts.')->group(function (): void {
+        Route::get('rules', [AlertingController::class, 'rules'])->name('rules.index');
+        Route::post('rules', [AlertingController::class, 'storeRule'])->name('rules.store');
+        Route::get('incidents', [AlertingController::class, 'incidents'])->name('incidents.index');
+        Route::post('evaluate', [AlertingController::class, 'evaluate'])->name('evaluate');
+    });
+
+    // Integrated Support System (Tickets, Daily Installations, Branches, Follow-up, Locks)
+    Route::prefix('support')->name('support.')->group(function (): void {
+        Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
+        Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
+
+        Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
+        Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
+        Route::get('tickets/{id}', [TicketController::class, 'show'])->name('tickets.show');
+        Route::patch('tickets/{id}', [TicketController::class, 'update'])->name('tickets.update');
+        Route::post('tickets/{id}/comments', [TicketController::class, 'addComment'])->name('tickets.comments');
+        Route::post('tickets/{id}/lock', [TicketController::class, 'lock'])->name('tickets.lock');
+        Route::delete('tickets/{id}/lock', [TicketController::class, 'unlock'])->name('tickets.unlock');
+
+        Route::post('work/{itemCode}/ack', [TicketController::class, 'acknowledgeWork'])->name('work.ack');
+
+        Route::get('installations', [InstallationController::class, 'index'])->name('installations.index');
+        Route::post('installations', [InstallationController::class, 'store'])->name('installations.store');
+        Route::patch('installations/{id}', [InstallationController::class, 'update'])->name('installations.update');
     });
 
     // Field Technician Minimal View (Device Tree + Online/Offline + Last Seen Before Offline)

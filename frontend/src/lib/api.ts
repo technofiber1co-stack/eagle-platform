@@ -1,9 +1,15 @@
 import type {
+  AlertIncident,
+  AlertRule,
+  AnalyticsOverviewResponse,
   AuthUser,
+  AutoDiagnoseResponse,
   DashboardSummary,
   DeviceSensorsResponse,
   LiveDeviceSnapshot,
   MapTopologyResponse,
+  SupportInstallation,
+  SupportTicket,
   TechTreeResponse,
   TopologyTreeResponse,
   VendorTelemetryResponse,
@@ -152,4 +158,44 @@ export const wispApi = {
     apiFetch(`/map/links/${id}`, {
       method: 'DELETE',
     }),
+
+  // Phase 4: Support, RADIUS Auto-Diagnose, Analytics & Alerting
+  tickets: (params?: { stage?: string; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.stage) qs.set('stage', params.stage);
+    if (params?.search) qs.set('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiFetch<{ tickets: SupportTicket[]; stages: string[] }>(`/support/tickets${suffix}`);
+  },
+  createTicket: (payload: Record<string, unknown>) =>
+    apiFetch<{ ticket: SupportTicket }>('/support/tickets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateTicket: (id: number, payload: Record<string, unknown>) =>
+    apiFetch<{ ticket: SupportTicket }>(`/support/tickets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  ackWork: (itemCode: string, eventType: 'received' | 'started' | 'completed') =>
+    apiFetch(`/support/work/${encodeURIComponent(itemCode)}/ack`, {
+      method: 'POST',
+      body: JSON.stringify({ event_type: eventType }),
+    }),
+  installations: () =>
+    apiFetch<{ installations: SupportInstallation[] }>('/support/installations'),
+  createInstallation: (payload: Record<string, unknown>) =>
+    apiFetch<{ installation: SupportInstallation }>('/support/installations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  autoDiagnose: (payload: { device_id?: number; subscriber_username?: string }) =>
+    apiFetch<AutoDiagnoseResponse>('/diagnose/auto', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  analyticsOverview: () => apiFetch<AnalyticsOverviewResponse>('/analytics/overview'),
+  alertRules: () => apiFetch<{ rules: AlertRule[] }>('/alerts/rules'),
+  alertIncidents: () => apiFetch<{ incidents: AlertIncident[] }>('/alerts/incidents'),
+  evaluateAlerts: () => apiFetch('/alerts/evaluate', { method: 'POST' }),
 };

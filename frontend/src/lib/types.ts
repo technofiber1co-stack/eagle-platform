@@ -228,3 +228,115 @@ export interface MapTopologyResponse {
   links: MapLink[];
   generated_at: string;
 }
+
+export interface SupportTicket {
+  id: number;
+  ticket_number: string;
+  subject: string;
+  description: string | null;
+  status: 'open' | 'in_progress' | 'waiting_customer' | 'resolved' | 'closed';
+  stage: string;
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  result: string;
+  diagnosis: string | null;
+  notes: string | null;
+  subscriber_username: string | null;
+  customer_name: string | null;
+  phone: string | null;
+  tower: string | null;
+  technician: string | null;
+  device_id: number | null;
+  branch_id: number | null;
+  created_at: string;
+  work_item?: {
+    item_code: string;
+    state: 'pending' | 'received' | 'working' | 'completed';
+    assigned_name: string | null;
+  } | null;
+}
+
+export interface SupportInstallation {
+  id: number;
+  install_number: string;
+  customer_name: string;
+  phone: string;
+  package_name: string | null;
+  location: string | null;
+  technician: string | null;
+  status: string;
+  stage: string;
+  installation_date: string;
+  subscriber_username: string | null;
+}
+
+export interface AutoDiagnoseResponse {
+  verdict_code: string;
+  verdict_summary: string;
+  findings: string[];
+  path: Array<{
+    device_id: number;
+    name: string;
+    role: string;
+    site_name: string;
+    effective_status: EffectiveStatus;
+    rtt_ms: number | null;
+  }>;
+  vendor_radio: Record<string, unknown> | null;
+  radius: {
+    configured: boolean;
+    username?: string;
+    online?: boolean | null;
+    current_ip?: string | null;
+    nas_ip?: string | null;
+    sessions: Array<Record<string, unknown>>;
+    disconnect_gaps_sec: number[];
+    message?: string;
+  } | null;
+  checked_at: string;
+}
+
+export interface AnalyticsOverviewResponse {
+  flaps: Array<{
+    device_id: number;
+    name: string;
+    outage_count: number;
+    last_outage_at: string;
+  }>;
+  capacity_warnings: Array<{
+    device_id: number;
+    device_name: string;
+    interface: string;
+    capacity_mbps: number;
+    peak_mbps: number;
+    utilization_pct: number;
+  }>;
+  heatmap_24h: Array<{
+    site_name: string;
+    counts: { up: number; warn: number; down: number };
+    hours: Array<'ok' | 'warn' | 'down'>;
+  }>;
+  generated_at: string;
+}
+
+export interface AlertRule {
+  id: number;
+  name: string;
+  severity: 'warning' | 'critical';
+  trigger_type: string;
+  threshold_value: number | null;
+  confirm_delay_sec: number;
+  escalate_after_sec: number;
+  suppress_on_parent_down: boolean;
+  channels: string[];
+  enabled: boolean;
+}
+
+export interface AlertIncident {
+  id: number;
+  device_id: number;
+  state: 'pending_confirm' | 'active' | 'escalated' | 'suppressed' | 'resolved';
+  blast_radius_count: number;
+  summary: string | null;
+  first_detected_at: string;
+  confirmed_at: string | null;
+}

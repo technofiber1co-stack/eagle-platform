@@ -2,6 +2,14 @@
 
 All notable changes to **WISP NetGuard** will be documented in this file.
 
+## [0.4.0] - 2026-12-14 (Phase 4: VortexOps Swiss-Radar UI, Integrated Support, RADIUS & Alerting)
+### Added
+- **VortexOps** visual identity (`#0B0C0E` Carbon + `#F97316` Signal Orange) combining **Swiss Hardware Precision** (44px command header, `Ctrl+K` palette, dot-grid, 36px high-density Split-Pane matrices, Oscilloscope strip) and **Spatial Radar HUD** (animated concentric radar map + floating HUD).
+- Integrated `Support` module migrated from the active Node.js/PostgreSQL architecture (`support_tickets`, `support_installations`, `support_branches`, `support_work_items/events`, `support_custom_fields`, `support_ticket_locks` — manual ticketing only).
+- API-only `RadiusApiService` (subscriber ticket linking + session history/durations/disconnect gaps/PPPoE IP for `Auto-Diagnose`).
+- `AnalyticsService` (`One-Click Auto-Diagnose`, Power vs RF vs Congestion classifier, Flap Detection, Correlation Timeline, Capacity Planning, and 24h Site Heatmap).
+- Graduated `AlertDispatcherService` (Dependency Suppression, confirmation hysteresis, escalation, Telegram/WhatsApp/Email/WebPush) and `/support` + `/analytics` frontend pages.
+
 ## [0.3.0] - 2026-12-13 (Phase 3: Multi-Vendor WISP Integration & Maps)
 ### Added
 - `VendorIntegrations` module with `VendorDriverInterface`, `AbstractVendorDriver`, `RouterOsSocketClient` (binary API 8728/8729), and drivers for `MikroTik`, `Ubiquiti (UISP/airMAX)`, `Mimosa`, and `Cambium (cnMaestro/ePMP)`.
