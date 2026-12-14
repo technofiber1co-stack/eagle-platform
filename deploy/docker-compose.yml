@@ -42,11 +42,17 @@ services:
       retries: 5
 
   rrdcached:
-    image: librenms/librenms:26.9.1
+    image: librenms/librenms:26.9.1.1
     container_name: wisp-rrdcached
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
       - SIDECAR_RRDCACHED=1
+      - DB_HOST=db
+      - DB_NAME=${DB_DATABASE:-librenms}
+      - DB_USER=${DB_USERNAME:-librenms}
+      - DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
       - TZ=${TZ:-UTC}
     volumes:
       - rrd_data:/data/rrd
@@ -70,6 +76,11 @@ services:
     environment:
       - DB_HOST=db
       - DB_PORT=3306
+      - DB_NAME=${DB_DATABASE:-librenms}
+      - DB_USER=${DB_USERNAME:-librenms}
+      - DB_DATABASE=${DB_DATABASE:-librenms}
+      - DB_USERNAME=${DB_USERNAME:-librenms}
+      - DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - RRDCACHED_SERVER=rrdcached:42217
@@ -86,6 +97,7 @@ services:
 
   dispatcher:
     image: wisp-netguard-backend:latest
+    pull_policy: never
     container_name: wisp-dispatcher
     restart: unless-stopped
     depends_on:
@@ -96,6 +108,11 @@ services:
       - SIDECAR_DISPATCHER=1
       - DB_HOST=db
       - DB_PORT=3306
+      - DB_NAME=${DB_DATABASE:-librenms}
+      - DB_USER=${DB_USERNAME:-librenms}
+      - DB_DATABASE=${DB_DATABASE:-librenms}
+      - DB_USERNAME=${DB_USERNAME:-librenms}
+      - DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - RRDCACHED_SERVER=rrdcached:42217
@@ -111,9 +128,12 @@ services:
 
   fast-poller:
     image: wisp-netguard-backend:latest
+    pull_policy: never
     container_name: wisp-fast-poller
     restart: unless-stopped
     depends_on:
+      librenms:
+        condition: service_started
       db:
         condition: service_healthy
       redis:
@@ -128,16 +148,20 @@ services:
       - FAST_POLL_INTERVAL_SECONDS=5
       - FAST_POLL_PING_COUNT=3
       - TZ=${TZ:-UTC}
-    command: ["python3", "/opt/librenms/scripts/wisp_fast_poller.py"]
+    entrypoint: ["python3", "/opt/librenms/scripts/wisp_fast_poller.py"]
     cap_add:
       - NET_ADMIN
       - NET_RAW
 
   wisp-scheduler:
     image: wisp-netguard-backend:latest
+    pull_policy: never
     container_name: wisp-scheduler
     restart: unless-stopped
+    user: "1000:1000"
     depends_on:
+      librenms:
+        condition: service_started
       db:
         condition: service_healthy
       redis:
@@ -147,14 +171,22 @@ services:
     environment:
       - DB_HOST=db
       - DB_PORT=3306
+      - DB_NAME=${DB_DATABASE:-librenms}
+      - DB_USER=${DB_USERNAME:-librenms}
+      - DB_DATABASE=${DB_DATABASE:-librenms}
+      - DB_USERNAME=${DB_USERNAME:-librenms}
+      - DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - TZ=${TZ:-UTC}
+    volumes:
+      - librenms_data:/data
     working_dir: /opt/librenms
-    command: ["php", "artisan", "schedule:work"]
+    entrypoint: ["php", "artisan", "schedule:work"]
 
   syslogng:
     image: wisp-netguard-backend:latest
+    pull_policy: never
     container_name: wisp-syslogng
     restart: unless-stopped
     depends_on:
@@ -169,8 +201,8 @@ services:
       - REDIS_PORT=6379
       - TZ=${TZ:-UTC}
     ports:
-      - "514:514/udp"
-      - "514:514/tcp"
+      - "${SYSLOG_PORT:-5514}:514/udp"
+      - "${SYSLOG_PORT:-5514}:514/tcp"
     volumes:
       - librenms_data:/data
 

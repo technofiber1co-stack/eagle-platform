@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\Feature\Wisp;
+namespace LibreNMS\Tests\Feature\Wisp;
 
 use App\Modules\Support\Services\RadiusApiService;
-use Tests\TestCase;
+use LibreNMS\Tests\TestCase;
 
 class WispSupportAndRadiusTest extends TestCase
 {
